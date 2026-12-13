@@ -15,10 +15,24 @@ class Drawer {
     return $(byTestId('nav-welcome'));
   }
 
+  get logoutButton(): ChainablePromiseElement {
+    return $(byTestId('nav-logout'));
+  }
+
   /** The drawer slides in after the header tap. `waitForClickable` is browser-only, so wait for the item to show. */
   async openSignIn(): Promise<void> {
     await this.signInLink.waitForDisplayed({ timeoutMsg: 'Sign In item did not appear in the drawer' });
     await this.signInLink.click();
+  }
+
+  /** Logout has no confirmation: the app closes the drawer and stays on the current tab. */
+  async logout(): Promise<void> {
+    await this.logoutButton.waitForDisplayed({ timeoutMsg: 'Logout item did not appear in the drawer' });
+    await this.logoutButton.click();
+    await this.logoutButton.waitForDisplayed({
+      reverse: true,
+      timeoutMsg: 'Drawer still shows Logout after tapping it',
+    });
   }
 }
 

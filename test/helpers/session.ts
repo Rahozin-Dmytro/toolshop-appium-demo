@@ -12,14 +12,28 @@ import type { TestUser } from './api';
  */
 const APP_COLD_START_TIMEOUT = 30_000;
 
+/** Android key code of Home; `queryAppState` answers 1 = not running, 2–3 = background, 4 = foreground. */
+const KEYCODE_HOME = 3;
+const RUNNING_IN_BACKGROUND = 3;
+
 /**
  * Fresh app for every test without UI clicks. Cart, session token and settings live on the device,
  * so clearing the app data is the only reliable reset.
- * The app is stopped first: clearing a running app removes its task asynchronously, and that removal killed the
- * process `activateApp` had just started (logcat: "Killing … remove task", then "failed to attach"), leaving no window.
- * Returns once the first screen (Products) has rendered, so the test never taps during the cold start.
+ * The app leaves the screen before it is stopped. `clearApp` (`pm clear`) force-removes an activity whose window is
+ * still animating out, and ~1 s later Android kills the package's processes that are not attached yet: a process
+ * `activateApp` started just before dies with no window (logcat "Destroy timeout of remove-task", "failed to attach").
+ * Home + stop + window animations off (`wdio.conf.ts`): 0 of 30 sessions hit that state, against 16 of 30 before
+ * (docs/exploratory.md §5). Returns once the app window and its header (drawer button) are on screen; the product
+ * list loads from the API after that, so a test that needs it waits for it itself.
  */
 export async function launchCleanApp(): Promise<void> {
+  await driver.execute('mobile: pressKey', { keycode: KEYCODE_HOME });
+  await browser.waitUntil(
+    async () => (await driver.queryAppState(env.app.package)) <= RUNNING_IN_BACKGROUND,
+    {
+      timeoutMsg: 'App did not leave the foreground after the Home key',
+    },
+  );
   await driver.terminateApp(env.app.package);
   await driver.execute('mobile: clearApp', { appId: env.app.package });
   await driver.activateApp(env.app.package);
@@ -39,7 +53,7 @@ export async function loginViaUi(user: TestUser): Promise<void> {
   await signInPage.login(user.email, user.password);
   await signInPage.loginButton.waitForDisplayed({
     reverse: true,
-    timeoutMsg: `Sign In screen still open for ${user.email} after tapping Login: check password-error on the screenshot; a 401 right after user creation may mean the shared database was reset`,
+    timeoutMsg: `Sign In screen still open for ${user.email} after tapping Login: check the text of "error" on the screenshot; Unauthorized right after user creation may mean the shared database was reset`,
   });
   await productsPage.productList.waitForDisplayed({ timeoutMsg: 'Products tab did not open after sign-in' });
 }

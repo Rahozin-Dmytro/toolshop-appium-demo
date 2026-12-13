@@ -15,6 +15,23 @@ class SignInPage {
     return $(byTestId('login-button'));
   }
 
+  /** Error from the server under the form, e.g. after a wrong password. Field validation uses `password-error`. */
+  get errorMessage(): ChainablePromiseElement {
+    return $(byTestId('error'));
+  }
+
+  get backButton(): ChainablePromiseElement {
+    return $(byTestId('back-button'));
+  }
+
+  async goBack(): Promise<void> {
+    await this.backButton.click();
+    await this.loginButton.waitForDisplayed({
+      reverse: true,
+      timeoutMsg: 'Sign In screen still open after tapping Back',
+    });
+  }
+
   /** The form moves up when the keyboard opens: the button is looked up again at tap time, never cached. */
   async login(email: string, password: string): Promise<void> {
     await this.emailInput.waitForDisplayed({ timeoutMsg: 'Sign In screen did not open' });

@@ -30,6 +30,8 @@ test/pageobjects/        one Page Object per screen: element getters + action me
 test/components/         reusable UI parts (header, drawer) composed into screens
 test/helpers/            selectors, app state (launchCleanApp), API helpers for setup and expected data
 test/specs/<feature>/    *.e2e.ts specs
+docs/test-cases.md       test design: case id, requirement, status, test title (every test calls testCase(id))
+docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug registry (TM-xxx)
 .github/workflows/       secret-scan.yml: gitleaks over the whole git history (CI, GitHub)
 ```
 
@@ -65,7 +67,7 @@ A sudden 401 for a user created minutes ago means the database was reset: report
 
 ## Definition of done
 
-1. New/changed spec passes `npm run test:new -- <file>` (3/3).
+1. New/changed spec passes `npm run test:new -- <file>` (3/3); its case is in `docs/test-cases.md`.
 2. Each new/changed spec was seen failing on its own assertion when the behaviour was broken (see `.claude/rules/specs.md`).
 3. `npm run check` is green.
 4. New/changed tests were reviewed by subagent `test-reviewer` (not needed for formatting or comment-only changes); valid findings are fixed.
