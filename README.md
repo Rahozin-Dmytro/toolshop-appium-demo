@@ -1,10 +1,46 @@
-# Appium mobile automation (Android, WebdriverIO + Mocha + Allure)
+# Toolshop test automation — Appium mobile (Android)
 
-Appium 3 (UiAutomator2) + WebdriverIO v9 + Mocha + TypeScript + Allure, with rules for Claude Code that are **enforced**,
-not just written down. The app under test is **Toolshop** — the React Native demo app by
-[Testsmith](https://practicesoftwaretesting.com) — running against its public API v4.
+[![Check](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml)
 
-## Prerequisites
+Mobile UI tests for the **Toolshop** Android app — the React Native demo app by
+[Testsmith](https://practicesoftwaretesting.com) — written with Appium 3 (UiAutomator2) + WebdriverIO 9 + Mocha +
+TypeScript + Allure, and run on an Android emulator against the app's public API v4.
+
+Companion of [toolshop-playwright-demo](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo) (web UI + API of the
+same product): the same test design, bug registry and AI layer, applied to a native app.
+
+[Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
+
+- 5 tests in 3 files: sign-in, sign-out and the catalog; 1 verified app bug, kept as a test.
+- **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
+  Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
+  is fixed. The bug id is in its title.
+- An AI layer for Claude Code that is **enforced**, not just written down: path-scoped rules, workflow skills, a
+  read-only reviewer subagent, and hooks that block forbidden patterns, lint every edit and type-check before the agent
+  may finish.
+
+## Start here (5 minutes)
+
+- [`test/specs/auth/login.e2e.ts`](test/specs/auth/login.e2e.ts) — sign-in through the drawer with a user created via
+  the API; a wrong password; the known bug TM-001 in `it.skip`.
+- [`test/helpers/session.ts`](test/helpers/session.ts) — a clean app for every test, and the launch race it avoids
+  ([investigation](docs/exploratory.md#launch-race-investigated-2026-12-14)).
+- [`docs/test-cases.md`](docs/test-cases.md) — test design: a requirement per case, traced to tests by id.
+- [`docs/exploratory.md`](docs/exploratory.md) — app and API facts, locator map, bug registry.
+- [`CLAUDE.md`](CLAUDE.md) and [`.claude/`](.claude) — the AI layer: rules, skills, reviewer subagent, hooks.
+
+## Bugs found
+
+The full registry with steps and expected results: [`docs/exploratory.md` §6](docs/exploratory.md#6-bug-registry).
+Findings of the first walkthrough get an id only after they are re-checked.
+
+| ID     | Area    | What happens                                                                         |
+| ------ | ------- | ------------------------------------------------------------------------------------ |
+| TM-001 | Sign In | A wrong password shows the raw API status `Unauthorized` instead of a readable error |
+
+## Quick start
+
+Requirements:
 
 - Node.js `22.24.0` (see `.nvmrc`; WebdriverIO 9.33 needs `>=22.23.4`, the project pins the 22.x line)
 - JDK 17+ with `JAVA_HOME` set, Android SDK with `ANDROID_HOME` set (`platform-tools`, `emulator`, `cmdline-tools`)
@@ -15,40 +51,51 @@ sdkmanager "system-images;android-34;google_apis;arm64-v8a"
 avdmanager create avd -n Toolshop_API_34_ARM64 -k "system-images;android-34;google_apis;arm64-v8a" -d pixel_7
 ```
 
-Appium, the UiAutomator2 driver and the WDIO Appium service are project `devDependencies`: no global installs.
-
-## Setup
-
 ```bash
 cp .env.example .env
-npm install
+npm ci
 npm run app:fetch            # downloads the APK to apps/ and verifies its SHA-256
-npm run check && npm run test:smoke
+npm run check                # ESLint + tsc + Prettier
+npm run test:smoke
 ```
 
-The Appium service starts Appium; Appium boots the AVD named in `ANDROID_AVD` (or reuses it when it is already running).
+Appium, the UiAutomator2 driver and the WDIO Appium service are project `devDependencies`: no global installs. The
+Appium service starts Appium; Appium boots the AVD named in `ANDROID_AVD` (or reuses it when it is already running).
 `HEADLESS=true` in `.env` runs the emulator without a window.
+
+Commands: `npm test` · `npm run test:smoke` · `npm run test:spec -- <file>` · `npm run test:new -- <file>` (the same
+spec 3 times) · `npm run check` · `npm run report` (Allure).
 
 ## Test data and the shared backend
 
-The API v4 database is public and wiped about once an hour. Tests therefore read expected names and prices from the
-API and assert only their own data; tests that need an account will create their own user via the API. Every test
-starts from a clean app (`mobile: clearApp`), because the cart and the session live on the device.
+The app talks to the public API v4, hardcoded in the APK. Its database is shared with everyone and wiped about once an
+hour, so every test that needs an account registers a fresh `@example.com` user through the API, and expected names
+and prices are read from the API, never hardcoded. Every test starts from a clean app (`mobile: clearApp`), because the
+cart and the session live on the device. The app has no screen deep links, so a signed-in state is reached through
+the UI on top of the API-created user.
+
+## CI
+
+[`check.yml`](.github/workflows/check.yml) runs lint, type and format checks, and
+[`secret-scan.yml`](.github/workflows/secret-scan.yml) runs gitleaks over the whole git history, for every pull request
+into `main` and again on `main` after the merge. Running the tests on an emulator in CI is the next step.
+
+## How I built it
+
+I chose the app and the stack after a short spike, decided what to test and which result is correct, and reviewed every
+change before merging. Claude Code explored the screens on the emulator (`uiautomator dump`, logcat) and wrote the code
+under the rules in [`.claude/`](.claude); ESLint, type checks and hooks enforce those rules, and every change after the
+initial scaffold goes through a pull request with green CI.
 
 ## How the rules work (3 layers)
 
-| Layer               | Files                                                            | When it acts                                                                                                                |
-| ------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Context (short)     | `CLAUDE.md`                                                      | Every session: commands, structure, 10 golden rules, canonical examples                                                     |
-| Context (on demand) | `.claude/rules/*.md` (path-scoped), `.claude/skills/*`           | Rules load when Claude opens matching files; skills load for "write a test" / "fix flaky test"                              |
-| Enforcement         | `eslint.config.mjs`, `.claude/settings.json` + `.claude/hooks/*` | Hooks block forbidden patterns before writing, lint every edited file, type-check when Claude tries to finish (blocks once) |
+| Layer               | Files                                                                                     | When it acts                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Context (short)     | `CLAUDE.md` (imports `AGENTS.md`)                                                         | Every session: commands, structure, 10 golden rules, canonical examples                                                       |
+| Context (on demand) | `.claude/rules/*.md` (path-scoped), `.claude/skills/*`, `.claude/agents/test-reviewer.md` | Rules load when Claude opens matching files; skills load for "write a test" / "fix flaky test"; the reviewer checks new tests |
+| Enforcement         | `eslint.config.mjs`, `.claude/settings.json` + `.claude/hooks/*`                          | Hooks block forbidden patterns before writing, lint every edited file, type-check when Claude tries to finish (blocks once)   |
 
-ESLint also protects you without Claude: run `npm run check` locally or in CI.
-Secrets: `.github/workflows/secret-scan.yml` runs gitleaks over the whole git history in every pull request and push to `main`.
-
-## Commands
-
-`npm run app:fetch` · `npm test` · `npm run test:smoke` · `npm run test:spec -- <file>` · `npm run test:new -- <file>` · `npm run check` · `npm run report`
+ESLint also protects you without Claude: `npm run check` runs locally and in CI.
 
 ## App ownership
 

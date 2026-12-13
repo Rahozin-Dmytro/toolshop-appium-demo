@@ -15,7 +15,11 @@ paths:
   (`byA11y('View details for <name>')`, `byText('Credit Card')`, or a search loop in the Page Object), not by index.
 - Expected data (names, prices, totals) comes from the API helpers, not hardcoded: the public database is shared and reset hourly.
 - Steps for the Allure report: `await step('Add product', async () => { ... })` from `test/helpers/report.ts`.
-- Known app bug: `it.skip` is forbidden without a ticket link in the title and explanation to the user.
+- Every `it` starts with `await testCase('<ID>')` from `test/helpers/report.ts`; the case is described in `docs/test-cases.md`
+  (same id, status, test title, tag). Update that table with every new or changed test.
+- Known app bug: `it.skip` (the counterpart of Playwright's `test.fixme`) only for a bug registered in
+  `docs/exploratory.md` §6: its id in the title (`[TM-001]`), `await knownBug('TM-001')` in the body, case status
+  `skip`, and an explanation to the user. Mocha does not run a skipped body, so the title carries the id.
 - Assertions of absence (`toBeDisplayed` with `not`, `toBeElementsArrayOfSize(0)`, `not.toExist`) need an anchor first:
   a positive assertion that the target screen has rendered. Without it they pass on a page that has not rendered yet.
 - Prove every new or changed spec can fail: break the expected behaviour once on a temporary copy (wrong expected

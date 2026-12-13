@@ -18,6 +18,10 @@ export const config: WebdriverIO.Config = {
       'appium:autoGrantPermissions': true,
       // React Native exposes testID as a bare resource-id ("search-input"), without the "<package>:id/" prefix.
       'appium:settings': { disableIdLocatorAutocompletion: true },
+      // Window and transition animations off for the session (Appium restores them after it). With them on, clearing
+      // the app while its window still animated out let Android kill the freshly launched app ~1 s later
+      // (docs/exploratory.md §5). Also keeps the drawer from sliding while a test taps it.
+      'appium:disableWindowAnimation': true,
       // Cold start of the emulator and first install of the UiAutomator2 server happen while the session is created.
       'appium:avdLaunchTimeout': 180_000,
       'appium:avdReadyTimeout': 180_000,

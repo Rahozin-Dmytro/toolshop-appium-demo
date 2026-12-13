@@ -14,4 +14,6 @@ paths:
 - Session creation includes an emulator cold boot and the UiAutomator2 server install: only `appium:avd*`/install
   timeouts and `connectionRetryTimeout` cover that, never `waitforTimeout`.
 - `'appium:settings': { disableIdLocatorAutocompletion: true }` stays: React Native testIDs are bare resource-ids.
+- `'appium:disableWindowAnimation': true` stays: with animations on, `clearApp` could leave Android killing the freshly
+  launched app (launch race, `docs/exploratory.md` §5).
 - The APK path comes from `APP_PATH`; `onPrepare` fails fast when the file is missing (`npm run app:fetch`).

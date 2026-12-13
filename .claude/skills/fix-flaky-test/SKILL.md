@@ -24,7 +24,7 @@ Never weaken or remove an assertion to make the test pass. If the expected resul
 | 401 for a user made minutes ago  | Shared public database was reset (hourly)        | Not a test bug: report it; keep tests short and create users per test                              |
 | `waitUntil` timeout without info | Condition unclear                                | Add precise `timeoutMsg`, check the condition really changes                                       |
 
-4. **Fix in the right layer:** selectors/waits → Page Object; data collisions → helpers; app bug → tell the user, skip only with a ticket link.
+4. **Fix in the right layer:** selectors/waits → Page Object; data collisions → helpers; app bug → tell the user, skip only with a bug id from `docs/exploratory.md` §6.
 5. **Prove it:** 10/10 repeats green, then `npm run check`.
 6. If test logic or assertions changed, prove the test can still fail (see `.claude/rules/`). **Review:** run subagent `test-reviewer` once for all new/changed tests. Pass the file list, the scenario the test covers and the proof of failure. Fix valid findings, then repeat the stability proof, the failure proof for changed tests and `npm run check`. Re-run the reviewer only if assertions or test logic changed, at most once. Skip it for formatting or comment-only changes. Report rejected or open findings with the reason.
 7. **Report:** root cause in one sentence, what changed, evidence (10/10).

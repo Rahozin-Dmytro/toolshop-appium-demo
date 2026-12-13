@@ -1,6 +1,6 @@
 import { expect } from '@wdio/globals';
 import { formatPrice, getFirstCatalogProduct } from '../../helpers/api';
-import { step } from '../../helpers/report';
+import { step, testCase } from '../../helpers/report';
 import { launchCleanApp } from '../../helpers/session';
 import { productsPage } from '../../pageobjects/ProductsPage';
 
@@ -10,6 +10,7 @@ describe('Catalog', () => {
   });
 
   it('should show a catalog product from the API with its name and price when the app starts @smoke', async () => {
+    await testCase('CAT-01');
     const product = await getFirstCatalogProduct();
 
     await step('Catalog is rendered', async () => {
