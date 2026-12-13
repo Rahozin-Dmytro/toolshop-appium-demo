@@ -39,11 +39,12 @@ test/specs/<feature>/    *.e2e.ts specs
 2. Locators: `byTestId()` (RN testID = resource-id) → `byA11y()` (content-desc) → `byText()` (native dialogs/pickers).
    No XPath, no index-based (`.instance(n)`) or deep chains. Repeated testIDs: scope inside the card found by content.
 3. Assertions only via `expect-webdriverio` (`await expect(el).toBeDisplayed()`) — they auto-wait. Never `browser.pause()`, never `expect(await el.isDisplayed())`.
-4. Explicit waits only with a message: `waitForDisplayed`, `waitForClickable`, `browser.waitUntil(fn, { timeoutMsg })`.
+4. Explicit waits only with a message: `waitForDisplayed`, `waitForEnabled`, `browser.waitUntil(fn, { timeoutMsg })`.
+   `waitForClickable` is browser-only and throws in a native session.
 5. Assertions live in specs. Page Objects return elements/values, never assert.
 6. Preconditions through helpers (`launchCleanApp`, API), not by tapping through UI. Data unique per run.
-   Exception: the app has no screen deep links, so a logged-in state needs a UI login helper on top of an
-   API-created user (neither exists yet: add them with the first test that needs an account).
+   Exception: the app has no screen deep links, so a logged-in state = `createUser()` (API) + `loginViaUi(user)`
+   (`test/helpers/session.ts`).
 7. No `it.only`/`describe.only`, no `eslint-disable`, no `@ts-ignore`, no `any`. Every `await` is in place.
 8. Every env value comes from `config/env.ts`. No secrets or URLs hardcoded.
 9. Reuse before creating: search `test/` for an existing page object/helper first.
@@ -53,7 +54,7 @@ test/specs/<feature>/    *.e2e.ts specs
 
 The API v4 database is shared with everyone and wiped about once an hour (seen right after the hour starts).
 Read expected data (names, prices) from the API and assert only your own data. A test that needs an account creates
-a fresh user via the API (the helper does not exist yet: add it to `test/helpers/api.ts` with the first such test).
+a fresh user via `createUser()` in `test/helpers/api.ts`.
 A sudden 401 for a user created minutes ago means the database was reset: report it, do not retry it away.
 
 ## Canonical examples — copy these patterns

@@ -14,13 +14,13 @@ Never weaken or remove an assertion to make the test pass. If the expected resul
 
 | Symptom                          | Typical cause                                    | Fix                                                                                                |
 | -------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `element click intercepted`      | Overlay/animation/toast covers the element       | Wait for the overlay to disappear (`waitForDisplayed({ reverse: true })`), then `waitForClickable` |
+| `element click intercepted`      | Overlay/animation/toast covers the element       | Wait for the overlay to disappear (`waitForDisplayed({ reverse: true })`), then `waitForDisplayed` |
 | `stale element reference`        | Element stored in a variable across re-render    | Use getters (`get el() { return $(...) }`), re-query after actions                                 |
 | Assertion on old text            | `getText()` read before update + `expect(value)` | `await expect(el).toHaveText(...)` (auto-wait)                                                     |
 | Wrong element selected           | Selector matches several elements / index-based  | Scope to the card found by content, unique `testID`                                                |
 | Fails only in parallel           | Shared user/data                                 | Unique data per spec, separate accounts                                                            |
 | Fails only in CI                 | Slower headless emulator, cold boot              | Wait for states not timings; same AVD image and screen size as locally                             |
-| Tap lands on the wrong element   | Modal/picker moved when the keyboard opened      | Re-query after the keyboard state changes, `waitForClickable` on the target before tapping         |
+| Tap lands on the wrong element   | Modal/picker moved when the keyboard opened      | Re-query after the keyboard state changes, `waitForDisplayed` on the target before tapping         |
 | 401 for a user made minutes ago  | Shared public database was reset (hourly)        | Not a test bug: report it; keep tests short and create users per test                              |
 | `waitUntil` timeout without info | Condition unclear                                | Add precise `timeoutMsg`, check the condition really changes                                       |
 
