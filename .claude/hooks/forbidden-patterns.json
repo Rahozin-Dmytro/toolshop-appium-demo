@@ -4,7 +4,7 @@
   "patterns": [
     {
       "regex": "\\b(browser|driver)\\.pause\\s*\\(",
-      "message": "Fixed pauses are forbidden. Use waitForDisplayed/waitForClickable/waitUntil or an expect-webdriverio matcher."
+      "message": "Fixed pauses are forbidden. Use waitForDisplayed/waitForEnabled/waitUntil or an expect-webdriverio matcher (waitForClickable is browser-only)."
     },
     {
       "regex": "\\b(browser|driver)\\.debug\\s*\\(",
