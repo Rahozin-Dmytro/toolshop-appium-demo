@@ -1,0 +1,48 @@
+{
+  "name": "toolshop-appium-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Appium + WebdriverIO + Mocha + Allure mobile automation (Android) for the Toolshop app, with Claude Code rules, ESLint and hooks",
+  "engines": {
+    "node": ">=22.23.4 <23"
+  },
+  "scripts": {
+    "test": "wdio run wdio.conf.ts",
+    "test:smoke": "wdio run wdio.conf.ts --mochaOpts.grep @smoke",
+    "test:spec": "wdio run wdio.conf.ts --spec",
+    "test:new": "wdio run wdio.conf.ts --repeat 3 --spec",
+    "app:fetch": "tsx scripts/fetch-app.ts",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm run format:check",
+    "report": "allure generate allure-results && allure open"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@wdio/allure-reporter": "^9.33.1",
+    "@wdio/appium-service": "9.33.1",
+    "@wdio/cli": "^9.33.1",
+    "@wdio/globals": "^9.33.1",
+    "@wdio/local-runner": "^9.33.1",
+    "@wdio/mocha-framework": "^9.33.1",
+    "@wdio/spec-reporter": "^9.33.1",
+    "allure": "^3.33.0",
+    "appium": "3.9.1",
+    "appium-uiautomator2-driver": "8.7.3",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-wdio": "^9.33.1",
+    "expect-webdriverio": "^7.0.1",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "webdriverio": "^9.33.1"
+  },
+  "license": "UNLICENSED"
+}

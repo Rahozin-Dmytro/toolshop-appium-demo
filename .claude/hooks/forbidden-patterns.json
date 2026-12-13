@@ -1,0 +1,45 @@
+{
+  "codeExtensions": [".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"],
+  "ignoreDirs": [".claude/", "node_modules/"],
+  "patterns": [
+    {
+      "regex": "\\b(browser|driver)\\.pause\\s*\\(",
+      "message": "Fixed pauses are forbidden. Use waitForDisplayed/waitForClickable/waitUntil or an expect-webdriverio matcher."
+    },
+    {
+      "regex": "\\b(browser|driver)\\.debug\\s*\\(",
+      "message": "browser.debug() is for local debugging only and must not be committed."
+    },
+    {
+      "regex": "\\b(it|describe)\\.only\\s*\\(",
+      "message": ".only must never be committed. Use --spec and --mochaOpts.grep instead."
+    },
+    {
+      "regex": "expect\\(\\s*await\\s+.*\\.(isDisplayed|isExisting|isEnabled|getText|getValue)\\(",
+      "message": "Manual assertions do not wait. Use expect-webdriverio: await expect(el).toBeDisplayed() / toHaveText()."
+    },
+    {
+      "regex": "eslint-disable",
+      "message": "Disabling lint rules is not allowed. Fix the code; if the rule is wrong for this case, explain it to the user."
+    },
+    { "regex": "@ts-ignore|@ts-nocheck", "message": "Do not silence the type checker. Fix the types." },
+    {
+      "regex": "\\b(sleep|delay)\\s*\\(\\s*\\d",
+      "message": "Fixed delays are forbidden. Wait for a concrete condition."
+    },
+    {
+      "regex": "(^|[^.\\w])setTimeout\\s*\\(|\\b(window|globalThis|self)\\.setTimeout\\s*\\(",
+      "message": "Fixed delays through setTimeout are forbidden. Wait for a concrete condition: browser.waitUntil or an expect-webdriverio matcher."
+    }
+  ],
+  "protectedFiles": [
+    "eslint.config.mjs",
+    "tsconfig.json",
+    "package.json",
+    ".prettierignore",
+    ".github/workflows/",
+    "wdio.conf.ts",
+    ".claude/settings.json",
+    ".claude/hooks/"
+  ]
+}

@@ -1,0 +1,58 @@
+import { existsSync } from 'node:fs';
+import { env } from './config/env';
+
+export const config: WebdriverIO.Config = {
+  runner: 'local',
+  tsConfigPath: './tsconfig.json',
+  specs: ['./test/specs/**/*.e2e.ts'],
+  // One emulator = one session at a time.
+  maxInstances: 1,
+  capabilities: [
+    {
+      platformName: 'Android',
+      'appium:automationName': 'UiAutomator2',
+      'appium:avd': env.android.avd,
+      'appium:isHeadless': env.headless,
+      'appium:app': env.app.path,
+      'appium:appPackage': env.app.package,
+      'appium:autoGrantPermissions': true,
+      // React Native exposes testID as a bare resource-id ("search-input"), without the "<package>:id/" prefix.
+      'appium:settings': { disableIdLocatorAutocompletion: true },
+      // Cold start of the emulator and first install of the UiAutomator2 server happen while the session is created.
+      'appium:avdLaunchTimeout': 180_000,
+      'appium:avdReadyTimeout': 180_000,
+      'appium:uiautomator2ServerInstallTimeout': 120_000,
+    },
+  ],
+  services: [['appium', { args: { log: './logs/appium.log' } }]],
+
+  logLevel: 'warn',
+  outputDir: './logs',
+  waitforTimeout: 10_000,
+  connectionRetryTimeout: 240_000,
+  connectionRetryCount: 1,
+  specFileRetries: env.ci ? 1 : 0,
+
+  framework: 'mocha',
+  mochaOpts: { ui: 'bdd', timeout: 90_000 },
+  reporters: [
+    'spec',
+    [
+      'allure',
+      {
+        outputDir: 'allure-results',
+        disableWebdriverStepsReporting: true,
+        disableWebdriverScreenshotsReporting: false,
+      },
+    ],
+  ],
+
+  onPrepare: function () {
+    if (!existsSync(env.app.path))
+      throw new Error(`App not found at ${env.app.path}. Run: npm run app:fetch`);
+  },
+
+  afterTest: async function (_test, _context, { passed }) {
+    if (!passed) await browser.takeScreenshot();
+  },
+};
