@@ -15,7 +15,6 @@ function withTrailingSlash(url: string): string {
 }
 
 export const env = {
-  ci: process.env.CI === 'true',
   headless: process.env.HEADLESS === 'true',
   apiBaseUrl: withTrailingSlash(required('API_BASE_URL')),
   app: {

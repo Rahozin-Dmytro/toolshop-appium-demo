@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { env } from './config/env';
 
 export const config: WebdriverIO.Config = {
@@ -35,7 +35,6 @@ export const config: WebdriverIO.Config = {
   waitforTimeout: 10_000,
   connectionRetryTimeout: 240_000,
   connectionRetryCount: 1,
-  specFileRetries: env.ci ? 1 : 0,
 
   framework: 'mocha',
   mochaOpts: { ui: 'bdd', timeout: 90_000 },
@@ -52,6 +51,8 @@ export const config: WebdriverIO.Config = {
   ],
 
   onPrepare: function () {
+    // A report shows one run: results left from earlier runs would count every test again.
+    rmSync('allure-results', { recursive: true, force: true });
     if (!existsSync(env.app.path))
       throw new Error(`App not found at ${env.app.path}. Run: npm run app:fetch`);
   },
