@@ -1,9 +1,11 @@
 name: E2E
 
-# The whole suite on Android emulators: in every pull request into main, daily on main, and on demand.
-# Two shards, each on its own runner with one emulator (WDIO `--shard` splits the spec files); the last job merges their
-# Allure results into one report. The app talks to the shared public API v4, so no secrets are needed.
+# The whole suite on Android emulators: in every pull request into main, on main after a merge, daily and on demand.
+# Two shards, each on its own runner with one emulator (WDIO `--shard` splits the spec files); then one Allure report
+# from both, published to GitHub Pages for main. The app talks to the shared public API v4, so no secrets are needed.
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   schedule:
@@ -147,6 +149,7 @@ jobs:
           path: allure-results
           merge-multiple: true
 
+      # allurerc.mjs: one self-contained index.html, so the downloaded artifact opens from disk too.
       - name: Generate the report
         run: npx allure generate allure-results
 
@@ -156,3 +159,28 @@ jobs:
           name: allure-report
           path: allure-report
           retention-days: 14
+
+      # Only main is published: the README links to the latest report of main.
+      - name: Prepare the report for GitHub Pages
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: allure-report/
+
+  publish-report:
+    name: Publish report to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only this job may deploy Pages; every other job keeps the read-only default above.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { env } from './config/env';
 
 export const config: WebdriverIO.Config = {
@@ -51,6 +51,8 @@ export const config: WebdriverIO.Config = {
   ],
 
   onPrepare: function () {
+    // A report shows one run: results left from earlier runs would count every test again.
+    rmSync('allure-results', { recursive: true, force: true });
     if (!existsSync(env.app.path))
       throw new Error(`App not found at ${env.app.path}. Run: npm run app:fetch`);
   },

@@ -10,6 +10,7 @@ TypeScript + Allure, and run on an Android emulator against the app's public API
 Companion to [toolshop-playwright-demo](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo) (web UI + API of the
 same product): the same test design, bug registry and AI layer, applied to a native app.
 
+**[Latest test report](https://rahozin-dmytro.github.io/toolshop-appium-demo/)** (Allure, `main` branch) ·
 [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
 - 42 tests in 12 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart, the
@@ -128,8 +129,9 @@ the UI on top of the API-created user. API v4 has no cart, so a cart is written 
 ## CI
 
 [`e2e.yml`](.github/workflows/e2e.yml) runs the whole suite on Android emulators for every pull request into `main`,
-daily on `main` and on demand: two shards, each on its own runner with one Google APIs x86_64 emulator (WDIO
-`--shard`), then one Allure report from both (artifact `allure-report`). No retries: a test that fails once fails the
+on `main` after a merge, daily and on demand: two shards, each on its own runner with one Google APIs x86_64 emulator (WDIO
+`--shard`), then one Allure report from both: a single `index.html` (artifact `allure-report`, opens from disk), published
+to [GitHub Pages](https://rahozin-dmytro.github.io/toolshop-appium-demo/) from `main`. No retries: a test that fails once fails the
 run. The shards start only between :10 and :45 UTC, clear of the hourly reset of the shared database
 ([`scripts/wait-outside-db-reset.sh`](scripts/wait-outside-db-reset.sh)).
 
