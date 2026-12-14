@@ -11,6 +11,7 @@ export interface Product {
   price: number;
   description: string;
   stock: number;
+  is_rental: boolean;
   category: { id: number; name: string };
   brand: { id: number; name: string };
 }
@@ -106,6 +107,15 @@ export async function getFirstCatalogProduct(): Promise<Product> {
   return first;
 }
 
+/** The first two products of the default catalog page: different products for a cart of two lines. */
+export async function getFirstTwoCatalogProducts(): Promise<[Product, Product]> {
+  const { data } = await getJson<ProductPage>('products?page=1');
+  const [first, second] = data;
+  if (!first || !second)
+    throw new Error('API returned fewer than 2 products: the shared database may be resetting');
+  return [first, second];
+}
+
 /**
  * Every product of the Products tab: all pages of `GET /products`, the list the app pages through (rentals are not in
  * it). Tests derive expected search, filter and sort results from it locally, so they do not trust the endpoint the
@@ -145,4 +155,22 @@ export async function getOutOfStockProduct(): Promise<Product> {
 /** Price as the app renders it: `$14.15`. */
 export function formatPrice(price: number): string {
   return `$${price.toFixed(2)}`;
+}
+
+/** A product and how many of it are in the cart. */
+export interface CartLine {
+  product: Product;
+  quantity: number;
+}
+
+/**
+ * What the lines cost together, as the app renders it: unit price × quantity, summed in whole cents so that float
+ * arithmetic cannot shift a cent. One line gives the line price (`$28.30` for 2 × $14.15), all lines the cart total.
+ */
+export function formatTotal(...lines: CartLine[]): string {
+  const cents = lines.reduce(
+    (sum, { product, quantity }) => sum + Math.round(product.price * 100) * quantity,
+    0,
+  );
+  return formatPrice(cents / 100);
 }

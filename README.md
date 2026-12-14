@@ -11,8 +11,8 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 
 [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
-- 21 tests in 6 files: sign-in, sign-out, the catalog, search, filter and sort, product details; 8 verified app bugs,
-  4 of them kept as tests.
+- 32 tests in 9 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart; 10
+  verified app bugs, 6 of them kept as tests.
 - **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
   Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
   is fixed. The bug id is in its title.
@@ -47,6 +47,8 @@ Findings of the first walkthrough get an id only after they are re-checked.
 | TM-006 | Filter & Sort   | `No products found :(` flashes while the filtered list loads                         |
 | TM-007 | Filter & Sort   | The brand list's search box reads `Search Categories...`                             |
 | TM-008 | Search          | On a short filtered list the keyboard of the search box closes right after it opens  |
+| TM-009 | Cart            | The quantity of a cart line has no upper limit (the web app stops at 99)             |
+| TM-010 | Cart and logout | Logout keeps the cart, and the next user who signs in on the device gets it          |
 
 ## Quick start
 
@@ -82,7 +84,8 @@ The app talks to the public API v4, hardcoded in the APK. Its database is shared
 hour, so every test that needs an account registers a fresh `@example.com` user through the API, and expected names
 and prices are read from the API, never hardcoded. Every test starts from a clean app (`mobile: clearApp`), because the
 cart and the session live on the device. The app has no screen deep links, so a signed-in state is reached through
-the UI on top of the API-created user.
+the UI on top of the API-created user. API v4 has no cart, so a cart is written straight into the app's storage
+(`seedCart`); that needs `su`, which the Google APIs emulator image below has (a Google Play image does not).
 
 ## CI
 

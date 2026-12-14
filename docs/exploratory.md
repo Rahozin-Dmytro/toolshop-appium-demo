@@ -11,6 +11,7 @@ Durable record of the exploratory work that the tests and AI rules in this repo 
 | Second   | 2026-12-13, ~09:50–10:00 UTC (11:50–12:00 Kyiv): drawer, Sign In, greeting; `POST /users/register` and `/users/login`               |
 | Third    | 2026-12-13, ~21:25–21:30 UTC (23:25–23:30 Kyiv): wrong password, Logout                                                             |
 | Fourth   | 2026-12-13 ~23:38 – 2026-12-14 ~00:00 UTC (01:38–02:00 Kyiv): catalog — search, Filter & Sort, details; API v4; web bug cross-check |
+| Fifth    | 2026-12-14, ~12:00–13:25 UTC (14:00–15:25 Kyiv): cart — add, quantity, remove, restart, sign-in/out, app storage; web bug check     |
 | Accounts | A new user registered through the API for each check; no shared or seeded accounts                                                  |
 | Secrets  | No tokens or passwords recorded                                                                                                     |
 
@@ -38,7 +39,9 @@ Durable record of the exploratory work that the tests and AI rules in this repo 
 - After a successful login the app returns to the Products tab. Logout has no confirmation: the drawer closes and the
   current tab stays.
 - **Shared database:** wiped about once an hour, right after the hour starts (seen 23:02–23:10 and 23:53–00:10 UTC on
-  2026-12-12/13). A 401 for a user created minutes ago means a reset, not a test bug.
+  2026-12-12/13). A 401 for a user created minutes ago means a reset, not a test bug. During a reset the Sign In form
+  can also answer `Login failed: invalid response from server` (2026-12-14 ~12:09 UTC; the same login worked a minute
+  later).
 
 ## 4. Locator map
 
@@ -110,6 +113,29 @@ modal moves; while the keyboard is up, the first tap on an option only closes th
 | Quantity     | `decrease-button`, `quantity`, `increase-button` |                                                                              |
 | Add to cart  | `add-to-cart-button`                             | `content-desc="Add to Cart"`; enabled even with `stock: 0` (TM-004)          |
 
+### Cart
+
+Opened by `cart-button` in the header. The header of the cart screen is native: `Navigate up` (back arrow) and the
+title `Cart`.
+
+| Element             | `resource-id`                                    | Notes                                                                                                           |
+| ------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Empty state         | `empty-cart`                                     | text `Your cart is empty`, below it `Browse the store and add some tools.` (no id)                              |
+| Swipe hint          | `swipe-hint`                                     | text `Swipe an item left to remove it`                                                                          |
+| Line                | –                                                | `content-desc` `<name>, <quantity>, <line price>`; a rental `<name>, Item for rent, 1, …`                       |
+| Line content        | `cart-item`                                      | inside the line: `product-name`, `rental-text` (`Item for rent`), `item-total-price`                            |
+| Line quantity       | `decrease-button`, `quantity`, `increase-button` | `Decrease Quantity`, `Increase Quantity` (capital Q, unlike the cards); `-` at 1 stays enabled and does nothing |
+| Remove              | `remove-cart-item-<product id>`                  | `content-desc="Remove from cart"`, text `Remove`; under the line until the line is swiped left                  |
+| Item count          | –                                                | text `<n> item(s)` next to the total                                                                            |
+| Total               | `total-price`                                    | e.g. `$40.31`                                                                                                   |
+| Proceed to Checkout | `proceed-button`                                 | `content-desc="Proceed to Checkout"`; not shown for an empty cart                                               |
+| Badge (header)      | `cart-quantity`                                  | sum of the quantities, `99+` above 99; the cart button reads `Cart with <n> item(s)`                            |
+
+The line, `cart-item` and their children are a real subtree, so a line's elements are found inside the line found by
+its label. Product cards are not: `product-item-<id>` has no children and the title, quantity and Add to Cart of all
+cards are siblings under one group, so a card's own buttons cannot be scoped to it. In the product details the ids are
+unique; there `-` is disabled at 1, and Add to Cart adds the chosen quantity and closes the details.
+
 ### Drawer
 
 An overlay `content-desc="Close drawer"` covers the screen while the drawer is open.
@@ -167,6 +193,31 @@ The form moves up when the keyboard opens: element positions change between typi
   keyboard (TM-008).
 - `GET /products?sort=name,asc`, pages 1–3: 26 different ids (no product twice, unlike web TS-067).
 
+### Cart facts (2026-12-14)
+
+- The cart lives only on the device: adding, changing and removing items logs no request, and API v4 has no cart
+  endpoints (`POST /carts` → 404; v4 orders are `POST /invoices` with `invoicelines[]` of `product_id`, `unit_price`,
+  `quantity` and a `total` sent by the client).
+- The cart is a persisted store in the app's AsyncStorage: SQLite `/data/data/<package>/databases/RKStorage`, table
+  `catalystLocalStorage`, key `cart-storage`, value
+  `{"state":{"billingAddress":null,"paymentDetails":null,"cartItems":[{"productId":1,"name":"Combination Pliers","is_rental":false,"price":14.15,"quantity":2}]},"version":0}`.
+  The app reads it on start and shows the stored names and prices. The release build has no `run-as`, but the Google
+  APIs emulator image has `su`: `seedCart()` writes this entry with `su 0 sqlite3` while the app is stopped (a
+  database the app has created, so the file keeps its owner). Checked: 99 + 1 units written → badge `99+`, the lines
+  and the total `$1412.86` as expected. The checkout data (`billingAddress`, `paymentDetails`) lives in the same entry.
+- Line price = unit price × quantity, total = sum of the lines (checked: 2 × $14.15 = $28.30; + $12.01 → $40.31; at 3
+  → $42.45 and $54.46). No discount for a rental with a product: the discounts of the web are v5 rules.
+- Adding a product that is in the cart already adds the quantity to its line. The card keeps the chosen quantity after
+  Add to Cart (2 stays 2). No message or toast after adding: only the badge changes.
+- No upper limit: the cart took 103 × Combination Pliers (stock 11), the badge showed `99+` (TM-009). No limit text in
+  the app bundle.
+- The cart survives a restart (force-stop and launch), sign-in (the guest's cart stays) and logout (TM-010: the user's
+  cart stays and passes to the next user who signs in). The web keeps its cart in `sessionStorage` and does not tie it
+  to the user either, but there it ends with the browser tab.
+- Swiping a line left uncovers Remove; a tap on Remove deletes the line at once (no confirmation). Removing the last
+  line shows `Your cart is empty` and the badge goes away.
+- No `ReactNativeJS` errors or warnings in logcat while adding, changing and removing items.
+
 ## 5. Launch and timing
 
 - A cold start after clearing the app data takes 5–7 s to the first frame (`Displayed +5…7s` in logcat) and
@@ -219,20 +270,22 @@ for tests, so this is harmless; before exploring the app by hand, turn the anima
 Severity: **High** — security or data loss; **Medium** — wrong behaviour a user can hit; **Low** — wrong status or
 message with no further harm, cosmetic.
 
-| ID     | Area                       | Steps                                                                                                                                     | Expected                                                                                                                                                 | Actual                                                                                                                                                                                                             | Severity |
-| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| TM-001 | Sign In                    | Guest; a registered user; drawer → Sign In, correct email, wrong password, Login                                                          | The form stays open with `Invalid email or password` (as the web app, web AUTH-06)                                                                       | The form stays open (correct), the error reads `Unauthorized`: the raw `error` field of `401 {"error":"Unauthorized"}`                                                                                             | Low      |
-| TM-002 | Search                     | Clean app; Products tab, search `crane` (or `bull`)                                                                                       | `No products found :(`: rentals are listed in the Rentals tab, the Products list has none (web CAT-39)                                                   | A `Crane` card, `$153.50 per hour`, with quantity and Add to Cart; `GET /products/search?q=crane` returns the rental. Same as web TS-066                                                                           | Low      |
-| TM-003 | Search with filter or sort | Filter by brand `Brand name 1` (APPLY), search `pliers` (or search first, then APPLY the brand); sort `Price (Low-High)`, search `hammer` | Only that brand's pliers (Combination Pliers, Long Nose Pliers, Pliers); the hammers cheapest first: the app sends `by_brand` and `sort` with the search | Also Slip Joint Pliers (`Brand name 2`); hammers in search order. `GET /products/search` ignores `by_brand`, `by_category` and `sort` (`GET /products?q=pliers&by_brand=1` gives the 3). Same effect as web TS-050 | Medium   |
-| TM-004 | Product details            | Clean app; open `Long Nose Pliers` (`stock: 0` in the API), tap Add to Cart                                                               | `Out of stock`, Add to Cart disabled (as the web app)                                                                                                    | No stock state, Add to Cart enabled, the cart badge shows 1. The bundle has the `Out of stock` texts: the app likely reads v5 `in_stock`, which v4 does not send. Web TS-009 is the API side                       | Medium   |
-| TM-005 | Filter & Sort (a11y)       | Choose a sort and a category; read the view tree                                                                                          | Chip remove buttons and chosen options have labels (`Remove Hammer`, a selected state)                                                                   | A remove button's `content-desc` is only an icon glyph; a chosen option is `Hammer, <icon glyph>`. Like web TS-057                                                                                                 | Low      |
-| TM-006 | Filter & Sort              | Choose category `Hammer`, APPLY                                                                                                           | A loading state until the answer, then the hammers                                                                                                       | For 0.2–1.2 s the list shows `No products found :(`, then the hammers (2 of 2 traced runs); a search keeps the old cards instead                                                                                   | Low      |
-| TM-007 | Filter & Sort              | Open Filter and sort, tap `Select Brands`                                                                                                 | The search box of the brand list reads `Search Brands...`                                                                                                | It reads `Search Categories...` (2 of 2 checks)                                                                                                                                                                    | Low      |
-| TM-008 | Search                     | Filter by brand `Brand name 2` (2 cards), tap the search box                                                                              | The keyboard opens and stays; the user types the term                                                                                                    | The keyboard opens and closes within 0.3 s: the smaller list reaches its end, the app loads `page=2` and hides the keyboard (logcat `onRequestHide … HIDE_SOFT_INPUT`); a second tap works. 3 of 4 runs            | Medium   |
+| ID     | Area                       | Steps                                                                                                                                     | Expected                                                                                                                                                 | Actual                                                                                                                                                                                                                                                                                                                                                                    | Severity |
+| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| TM-001 | Sign In                    | Guest; a registered user; drawer → Sign In, correct email, wrong password, Login                                                          | The form stays open with `Invalid email or password` (as the web app, web AUTH-06)                                                                       | The form stays open (correct), the error reads `Unauthorized`: the raw `error` field of `401 {"error":"Unauthorized"}`                                                                                                                                                                                                                                                    | Low      |
+| TM-002 | Search                     | Clean app; Products tab, search `crane` (or `bull`)                                                                                       | `No products found :(`: rentals are listed in the Rentals tab, the Products list has none (web CAT-39)                                                   | A `Crane` card, `$153.50 per hour`, with quantity and Add to Cart; `GET /products/search?q=crane` returns the rental. Same as web TS-066                                                                                                                                                                                                                                  | Low      |
+| TM-003 | Search with filter or sort | Filter by brand `Brand name 1` (APPLY), search `pliers` (or search first, then APPLY the brand); sort `Price (Low-High)`, search `hammer` | Only that brand's pliers (Combination Pliers, Long Nose Pliers, Pliers); the hammers cheapest first: the app sends `by_brand` and `sort` with the search | Also Slip Joint Pliers (`Brand name 2`); hammers in search order. `GET /products/search` ignores `by_brand`, `by_category` and `sort` (`GET /products?q=pliers&by_brand=1` gives the 3). Same effect as web TS-050                                                                                                                                                        | Medium   |
+| TM-004 | Product details            | Clean app; open `Long Nose Pliers` (`stock: 0` in the API), tap Add to Cart                                                               | `Out of stock`, Add to Cart disabled (as the web app)                                                                                                    | No stock state, Add to Cart enabled, the cart badge shows 1. The bundle has the `Out of stock` texts: the app likely reads v5 `in_stock`, which v4 does not send. Web TS-009 is the API side                                                                                                                                                                              | Medium   |
+| TM-005 | Filter & Sort (a11y)       | Choose a sort and a category; read the view tree                                                                                          | Chip remove buttons and chosen options have labels (`Remove Hammer`, a selected state)                                                                   | A remove button's `content-desc` is only an icon glyph; a chosen option is `Hammer, <icon glyph>`. Like web TS-057                                                                                                                                                                                                                                                        | Low      |
+| TM-006 | Filter & Sort              | Choose category `Hammer`, APPLY                                                                                                           | A loading state until the answer, then the hammers                                                                                                       | For 0.2–1.2 s the list shows `No products found :(`, then the hammers (2 of 2 traced runs); a search keeps the old cards instead                                                                                                                                                                                                                                          | Low      |
+| TM-007 | Filter & Sort              | Open Filter and sort, tap `Select Brands`                                                                                                 | The search box of the brand list reads `Search Brands...`                                                                                                | It reads `Search Categories...` (2 of 2 checks)                                                                                                                                                                                                                                                                                                                           | Low      |
+| TM-008 | Search                     | Filter by brand `Brand name 2` (2 cards), tap the search box                                                                              | The keyboard opens and stays; the user types the term                                                                                                    | The keyboard opens and closes within 0.3 s: the smaller list reaches its end, the app loads `page=2` and hides the keyboard (logcat `onRequestHide … HIDE_SOFT_INPUT`); a second tap works. 3 of 4 runs                                                                                                                                                                   | Medium   |
+| TM-009 | Cart quantity              | Clean app; add Combination Pliers; in the cart tap `+` until 99, then once more                                                           | The quantity stays at 99, as on the web (`You can order at most 99 of this product.`; API v5 accepts `quantity` 1–99)                                    | 100, 101, …: no limit (103 seen, while the API stock is 11); the badge shows `99+`; the bundle has no limit text. v4 takes the order quantity as the client sends it (`invoicelines[].quantity`)                                                                                                                                                                          | Low      |
+| TM-010 | Cart and logout            | Clean app; user A signs in, adds Combination Pliers, logs out; user B signs in on the same device, opens the cart                         | Logout clears the user's cart (and the checkout data kept with it); B starts with an empty cart                                                          | A's line is in B's cart (2026-12-14 13:22 UTC, new users via API): logout keeps the cart, sign-in keeps the cart found on the device. The stored checkout data (`billingAddress`, `paymentDetails`) is in the same entry; whether checkout fills it is checked with the checkout branch. The web keeps its `sessionStorage` cart after sign-out too, but only for the tab | Medium   |
 
-Covered by: TM-001 — AUTH-03 in `test/specs/auth/login.e2e.ts` (`it.skip`); TM-002 — CAT-07 and TM-003 — CAT-08 in
-`test/specs/catalog/search.e2e.ts`, TM-004 — CAT-27 in `test/specs/catalog/product-details.e2e.ts` (`it.skip`). TM-005
-– TM-008 have no test: an accessibility label has no user-visible behaviour to assert, the empty-state flash lasts
+Covered by: TM-010 — CART-11 in `test/specs/cart/persistence.e2e.ts` (`it.skip`); TM-001 — AUTH-03 in `test/specs/auth/login.e2e.ts` (`it.skip`); TM-002 — CAT-07 and TM-003 — CAT-08 in
+`test/specs/catalog/search.e2e.ts`, TM-004 — CAT-27 in `test/specs/catalog/product-details.e2e.ts`, TM-009 — CART-10
+in `test/specs/cart/cart.e2e.ts` (`it.skip`). TM-005 – TM-008 have no test: an accessibility label has no user-visible behaviour to assert, the empty-state flash lasts
 under a second (a test would race it), a placeholder is cosmetic, and whether the keyboard closes depends on when
 `page=2` is requested (CAT-08 filters to a longer list to stay clear of it).
 
@@ -241,7 +294,6 @@ under a second (a test would race it), a placeholder is cosmetic, and whether th
 Seen once in the first walkthrough; steps and results not re-verified yet, so they have no id:
 
 - Registration through the UI shows success, but the user does not exist in API v4.
-- The cart survives a logout.
 - An expired session shows the raw `Unauthorized` with no way back to Sign In.
 - Payment: switching to Credit Card keeps the bank fields; `/payment/check` accepts empty details.
 - Invoice dates are shown in UTC without a time zone.
@@ -268,3 +320,13 @@ checked against the app and API v4 (the web runs v5):
 | TS-049                        | A term under 3 characters does nothing                                       | Not checked in the app yet (CAT-10, later); v4 answers `a` with 18 products                           |
 | TS-047                        | After a search, sort and filters query `/products` with `q` (other matching) | Not checked yet: the app was seen only filtering before a search                                      |
 | TS-051–TS-055, TS-058, TS-065 | Pagination, price slider, eco filter, category pages, grid state             | No such UI in the app                                                                                 |
+
+The cart bugs of the web registry (2026-12-14):
+
+| Web    | Web bug                                           | Mobile                                                                                                                         |
+| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| TS-009 | The cart API accepts an out-of-stock product      | v4 has no cart API (`POST /carts` → 404); the app itself adds it → TM-004                                                      |
+| TS-010 | The cart's remove control has no accessible name  | Not reproduced: `Remove from cart` with the test id `remove-cart-item-<id>`; it stays in the accessibility tree under the line |
+| TS-019 | Console errors while the cart loads               | Not reproduced: no `ReactNativeJS` errors or warnings in logcat                                                                |
+| TS-020 | No empty-cart message when there never was a cart | Not reproduced: a fresh app shows `Your cart is empty` (CART-07)                                                               |
+| –      | Web rule, not a bug: at most 99 of a product      | No limit in the app → TM-009                                                                                                   |

@@ -12,6 +12,14 @@ export function byA11y(label: string): string {
 }
 
 /**
+ * Content-desc that starts with the given text. For an element whose label carries changing values after a fixed part,
+ * e.g. a cart line `Combination Pliers, 2, $28.30` found by `Combination Pliers, `.
+ */
+export function byA11yPrefix(prefix: string): string {
+  return `android=new UiSelector().descriptionStartsWith(${JSON.stringify(prefix)})`;
+}
+
+/**
  * Content-desc inside a scrollable list (by its testID), scrolled into view by UiAutomator itself (`UiScrollable`):
  * for list items below the fold, without swipes and fixed pauses in the test code.
  */

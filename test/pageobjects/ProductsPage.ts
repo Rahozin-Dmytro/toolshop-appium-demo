@@ -182,6 +182,16 @@ class ProductsPage {
   }
 
   /**
+   * Adds the product through its details: the UI tree of a card is flat (`product-item-<id>` has no children, the
+   * buttons of all cards are siblings), so a card's own Add to Cart cannot be told from the others' by content.
+   * Returns on the Products tab once the details have closed.
+   */
+  async addToCart(productName: string, quantity = 1): Promise<void> {
+    await this.openDetails(productName);
+    await productDetailsPage.addToCart(quantity);
+  }
+
+  /**
    * Runs the action and waits until the list has its height from before again and shows other names: the answer of the
    * new request. The height matters because the keyboard shrinks the list and UiAutomator reports only the cards on
    * screen, so fewer names while the keyboard is up are not an answer.
