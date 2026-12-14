@@ -24,6 +24,31 @@ class SignInPage {
     return $(byTestId('back-button'));
   }
 
+  /**
+   * The Sign In step of the checkout, once signed in: `Hello <first name>, ready to checkout?`. Same id as the drawer's
+   * greeting (`nav-welcome`), which is not on screen at that time.
+   */
+  get checkoutGreeting(): ChainablePromiseElement {
+    return $(byTestId('nav-welcome'));
+  }
+
+  /** Proceed to Checkout under the checkout greeting. */
+  get proceedButton(): ChainablePromiseElement {
+    return $(byTestId('proceed-button'));
+  }
+
+  /** From the checkout greeting to the address step. */
+  async continueToAddress(): Promise<void> {
+    await this.checkoutGreeting.waitForDisplayed({
+      timeoutMsg: 'The checkout does not greet a signed-in user',
+    });
+    await this.proceedButton.click();
+    await this.checkoutGreeting.waitForDisplayed({
+      reverse: true,
+      timeoutMsg: 'Still on the checkout greeting after tapping Proceed to Checkout',
+    });
+  }
+
   async goBack(): Promise<void> {
     await this.backButton.click();
     await this.loginButton.waitForDisplayed({

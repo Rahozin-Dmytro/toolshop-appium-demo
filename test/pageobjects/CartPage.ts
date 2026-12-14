@@ -2,6 +2,7 @@ import type { ChainablePromiseArray, ChainablePromiseElement } from 'webdriverio
 import { header } from '../components/Header';
 import { QuantityStepper } from '../components/QuantityStepper';
 import { byA11y, byA11yPrefix, byTestId } from '../helpers/selectors';
+import { signInPage } from './SignInPage';
 
 /** Product of a cart line: the name finds the line, the API id finds its Remove button. */
 interface CartProduct {
@@ -77,6 +78,19 @@ class CartPage {
     await this.header.drawerButton.waitForDisplayed({
       timeoutMsg: 'Products tab did not come back after leaving the cart',
     });
+  }
+
+  /**
+   * Proceed to Checkout. The next screen is the checkout's Sign In step: the login form for a guest, the greeting
+   * `Hello <first name>, ready to checkout?` for a signed-in user. Returns once either is on screen.
+   */
+  async proceedToCheckout(): Promise<void> {
+    await this.proceedButton.click();
+    await browser.waitUntil(
+      async () =>
+        (await signInPage.loginButton.isDisplayed()) || (await signInPage.checkoutGreeting.isDisplayed()),
+      { timeoutMsg: 'Neither the sign-in form nor the checkout greeting after Proceed to Checkout' },
+    );
   }
 
   /** One tap on `+` of the line. The new quantity and prices are for the test to check. */

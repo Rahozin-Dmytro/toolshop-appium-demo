@@ -127,9 +127,36 @@ An out-of-stock product added to the cart is CAT-27 (TM-004). Discounts (web CHK
 product, 5% eco) are API v5 rules computed on the server cart; v4 has no cart API and the app shows no discount, so
 they do not apply.
 
+## Checkout (cart → Proceed to Checkout)
+
+Goal: a signed-in user pays for the cart and gets an order with an invoice number; a guest is asked to sign in first.
+Parts: the Sign In step of the checkout, the address step (filled from the profile), the payment step (Validate →
+`POST /payment/check`, Confirm Checkout → `POST /invoices`). Spec: `test/specs/checkout/checkout.e2e.ts`.
+
+**Risks:** an order stored with other data than the user chose (CHK-01 reads the stored order from the API); an order
+placed with unchecked or empty payment details (TM-011, TM-012); a lost network at the payment step.
+
+**Data.** Every test registers its own user through the API (the shared database is wiped about once an hour, so
+orders need no clean-up), starts with a cart from `seedCart()` and signs in through the UI: a session written into
+the app's storage makes its requests fail with 401 (docs/exploratory.md §3). The airplane mode of CHK-04 is turned off
+in `afterEach`.
+
+| ID     | Pri | Preconditions                                         | Steps / input                                                | Expected result                                                                                                                           | Requirement                                                                    | Status | Test title                                                                                    | Tag           |
+| ------ | --- | ----------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------- | ------------- |
+| CHK-01 | P1  | Signed in (new user via API); cart: 1 × first product | Bank Transfer `Auto Tester` / `123456789`, Validate, Confirm | `Thanks for your order! Your invoice number is <number>`; the user's only order (API) has the product, price, profile address and payment | App texts; an order stores what the user chose (web CHK-02)                    | auto   | should place the order with the chosen payment when a signed-in user checks out               | `@smoke`      |
+| CHK-02 | P1  | Same                                                  | Place the order, Back to Home                                | No badge; the cart reads `Your cart is empty`                                                                                             | An order consumes the cart (web CHK-19)                                        | auto   | should empty the cart when the order is placed                                                | `@regression` |
+| CHK-03 | P1  | Guest; cart; new user via API                         | Proceed to Checkout, sign in on the form                     | The login form, then `Hello <first name>, ready to checkout?`                                                                             | App text `We need an account to process your order.` (v4 has no guest orders)  | auto   | should ask a guest to sign in and then greet them when they proceed to checkout               | `@regression` |
+| CHK-04 | P2  | At the payment step, details entered                  | Airplane mode on, Validate                                   | `Network error during validation.`; no Confirm Checkout                                                                                   | App text                                                                       | auto   | should explain the network error and not offer Confirm when the payment is validated offline  | `@regression` |
+| CHK-05 | P2  | At the payment step                                   | Bank Transfer, account name and number empty                 | Validate disabled                                                                                                                         | Web CHK-16: no confirming with empty details; TM-011: `Payment was successful` | skip   | should not let the user validate a bank transfer without account details [TM-011]             | `@regression` |
+| CHK-06 | P2  | Payment validated (Bank Transfer)                     | Switch to Cash on Delivery                                   | Confirm Checkout disappears until the new choice is validated                                                                             | Changed details are checked again (web TS-028); TM-012                         | skip   | should ask for a new check when the payment method is changed after a successful one [TM-012] | `@regression` |
+
+Not automated, to keep the demo small: empty address fields (`This field is required`), the address prefilled from the
+profile (CHK-01 checks it in the stored order), Confirm without network, TM-013 (Low). TM-014 and TM-015 are API
+bugs, outside this UI suite.
+
 ## Not covered yet
 
 - Registration through the UI: the first walkthrough saw a success message while the user was not created in API v4;
   to be re-checked and registered as a bug before it is automated.
-- Checkout, favorites, invoices, Rentals tab: planned for the next branches.
+- Favorites, invoices, the account, Rentals tab: planned for the next branches.
 - Grid view (`toggle-view-button`); Add to Cart on the cards (CART-14).
