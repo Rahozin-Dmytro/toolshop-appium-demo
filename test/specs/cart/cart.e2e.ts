@@ -1,4 +1,5 @@
 import { expect } from '@wdio/globals';
+import { header } from '../../components/Header';
 import { formatTotal, getFirstTwoCatalogProducts, type Product } from '../../helpers/api';
 import { knownBug, step, testCase } from '../../helpers/report';
 import { launchCleanApp, seedCart } from '../../helpers/session';
@@ -65,7 +66,7 @@ describe('Cart', () => {
     });
 
     await step('One line with quantity 2', async () => {
-      await expect(cartPage.header.cartQuantity).toHaveText('2');
+      await expect(header.cartQuantity).toHaveText('2');
       await cartPage.open();
       await expect(cartPage.lineQuantity(first.name)).toHaveText('2');
       await expect(cartPage.linePrice(first.name)).toHaveText(formatTotal({ product: first, quantity: 2 }));

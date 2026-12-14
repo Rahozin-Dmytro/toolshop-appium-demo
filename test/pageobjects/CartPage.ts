@@ -1,6 +1,7 @@
 import type { ChainablePromiseArray, ChainablePromiseElement } from 'webdriverio';
 import { header } from '../components/Header';
 import { QuantityStepper } from '../components/QuantityStepper';
+import { SwipeToRemoveRow } from '../components/SwipeToRemoveRow';
 import { byA11y, byA11yPrefix, byTestId } from '../helpers/selectors';
 import { signInPage } from './SignInPage';
 
@@ -10,17 +11,12 @@ interface CartProduct {
   name: string;
 }
 
-/** Share of the line's width the swipe covers; the Remove button takes the right quarter of the row. */
-const SWIPE_PERCENT = 0.75;
-
 /**
  * Cart screen, opened from the header. The cart lives on the device: adding, changing and removing items sends no
  * request. Each line repeats the same test ids (`product-name`, `quantity`, `item-total-price`), so line elements are
  * looked up inside the line, found by its label `<name>, <quantity>, <line price>`.
  */
 class CartPage {
-  readonly header = header;
-
   /** Toolbar back arrow (native `Navigate up`). */
   get backButton(): ChainablePromiseElement {
     return $(byA11y('Navigate up'));
@@ -68,14 +64,14 @@ class CartPage {
 
   /** Opens the cart from the header; the back arrow is on the cart screen only. */
   async open(): Promise<void> {
-    await this.header.openCart();
+    await header.openCart();
     await this.backButton.waitForDisplayed({ timeoutMsg: 'Cart did not open after tapping the cart button' });
   }
 
   /** Back to the tab the cart was opened from. */
   async close(): Promise<void> {
     await this.backButton.click();
-    await this.header.drawerButton.waitForDisplayed({
+    await header.drawerButton.waitForDisplayed({
       timeoutMsg: 'Products tab did not come back after leaving the cart',
     });
   }
@@ -103,38 +99,13 @@ class CartPage {
     await this.stepper(productName).decrease();
   }
 
-  /**
-   * Swipes the line left, as the hint above the lines says, and taps the Remove button it uncovers. Before the swipe
-   * the line covers the button, and a tap on the button's centre lands on the line, so this waits until the line's
-   * right edge is left of that centre. Returns once the line is gone.
-   */
+  /** Swipes the line left, as the hint above the lines says, and taps Remove. Returns once the line is gone. */
   async removeItem(product: CartProduct): Promise<void> {
-    await this.line(product.name).waitForDisplayed({ timeoutMsg: `No cart line for "${product.name}"` });
-    await driver.execute('mobile: swipeGesture', {
-      elementId: await this.line(product.name).elementId,
-      direction: 'left',
-      percent: SWIPE_PERCENT,
-    });
-    // Both elements are looked up again on every check: the swipe may re-render them.
-    await browser.waitUntil(
-      async () => {
-        const line = this.line(product.name);
-        const button = this.removeButton(product);
-        const [lineAt, lineSize, buttonAt, buttonSize] = await Promise.all([
-          line.getLocation(),
-          line.getSize(),
-          button.getLocation(),
-          button.getSize(),
-        ]);
-        return lineAt.x + lineSize.width < buttonAt.x + buttonSize.width / 2;
-      },
-      { timeoutMsg: `Line of "${product.name}" did not slide left to uncover its Remove button` },
-    );
-    await this.removeButton(product).click();
-    await this.line(product.name).waitForDisplayed({
-      reverse: true,
-      timeoutMsg: `Line of "${product.name}" still in the cart after tapping Remove`,
-    });
+    await new SwipeToRemoveRow(
+      () => this.line(product.name),
+      () => this.removeButton(product),
+      product.name,
+    ).remove();
   }
 
   private stepper(productName: string): QuantityStepper {

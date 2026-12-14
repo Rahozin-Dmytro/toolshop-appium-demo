@@ -6,11 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
-# Saved sessions = live cookies and tokens
+# Saved sessions and network captures: they hold live tokens
 .auth/
 **/storageState*.json
-
-# Network captures (no routeFromHAR fixtures in this project)
 *.har
 
 # App under test: downloaded by `npm run app:fetch`, never committed
@@ -21,9 +19,6 @@ node_modules/
 /allure-report/
 /logs/
 *.log
-
-# Personal AI security playbook (generic, kept locally, not part of this repo)
-/ai-security-setup.md
 
 # Claude Code personal files
 .claude/settings.local.json

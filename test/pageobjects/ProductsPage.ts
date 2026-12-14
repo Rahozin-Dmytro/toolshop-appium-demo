@@ -1,5 +1,4 @@
 import type { ChainablePromiseArray, ChainablePromiseElement } from 'webdriverio';
-import { header } from '../components/Header';
 import { byA11y, byA11yInList, byTestId } from '../helpers/selectors';
 import { filterSortModal } from './FilterSortModal';
 import { productDetailsPage } from './ProductDetailsPage';
@@ -34,8 +33,6 @@ export interface FilterSortChoice {
 
 /** Products tab: catalog with search, filter/sort and product cards. */
 class ProductsPage {
-  readonly header = header;
-
   get productList(): ChainablePromiseElement {
     return $(byTestId('product-list'));
   }
@@ -186,7 +183,7 @@ class ProductsPage {
    * buttons of all cards are siblings), so a card's own Add to Cart cannot be told from the others' by content.
    * Returns on the Products tab once the details have closed.
    */
-  async addToCart(productName: string, quantity = 1): Promise<void> {
+  async addToCart(productName: string, quantity: number): Promise<void> {
     await this.openDetails(productName);
     await productDetailsPage.addToCart(quantity);
   }

@@ -42,13 +42,12 @@ the endpoint the app calls: `/products/search` ignores filters and sort (TM-003)
 [web suite](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo/blob/main/docs/test-cases.md).
 
 **Risks:** the shared database is wiped about once an hour (product data comes back the same, ids included); a list is
-read before the new answer replaces it (the page object waits until the list has its full height back after the
-keyboard and shows other cards); the keyboard of a
-dropdown swallows the first tap in Filter & Sort; on a filtered list that fits on one screen the keyboard of the search
-box closes at once (TM-008); the list holds only the cards on screen, so a whole list is checked with the matcher
-`toListProducts` (`test/matchers/productList.ts`): it scrolls through the list (one API page, up to 9 products) and reads
-it again from the top until it matches or `waitforTimeout` runs out. A sort is checked on the 4 card titles at the top
-with `toHaveText` in order.
+read before the new answer replaces it (the page object waits until the list has its full height back after the keyboard
+and shows other cards); the keyboard of a dropdown swallows the first tap in Filter & Sort; on a filtered list that fits
+on one screen the keyboard of the search box closes at once (TM-008); the list holds only the cards on screen, so a
+whole list is checked with the matcher `toListProducts` (`test/matchers/productList.ts`): it scrolls through the list
+(one API page, up to 9 products) and reads it again from the top until it matches or `waitforTimeout` runs out. A sort
+is checked on the 4 card titles at the top with `toHaveText` in order.
 
 | ID     | Pri | Preconditions                                     | Steps / input                                                              | Expected result                                                               | Requirement                                                                                                         | Status | Test title                                                                                       | Tag           |
 | ------ | --- | ------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ | ------------- |
@@ -121,7 +120,6 @@ found by content: products are added from their details, where the ids are uniqu
 | CART-12 | P3  | Clean app                                             | Rentals tab: Add to Cart on Excavator, open the cart          | Line `Excavator`, `Item for rent`, 1, $136.50                               | App text (`rental-text`); a rental is priced per hour                                                                                                 | later  |                                                                                          |               |
 | CART-13 | P3  | Cart: 1 × first, 2 × second                           | Open the cart                                                 | `3 items` above the total                                                   | App text; it has no test id, only its text                                                                                                            | later  |                                                                                          |               |
 | CART-14 | P3  | Clean app                                             | `+` once on a card, Add to Cart on the card                   | Badge `2`; the card still shows 2                                           | Add to Cart on the cards; the card does not reset its quantity after adding (seen; assumption that it should not)                                     | later  |                                                                                          |               |
-| CART-15 | P2  | Cart: 1 × first product                               | Proceed to Checkout                                           | The checkout starts                                                         | With the checkout branch                                                                                                                              | later  |                                                                                          |               |
 
 An out-of-stock product added to the cart is CAT-27 (TM-004). Discounts (web CHK-21…CHK-25: 15% for a rental with a
 product, 5% eco) are API v5 rules computed on the server cart; v4 has no cart API and the app shows no discount, so
@@ -154,9 +152,36 @@ Not automated, to keep the demo small: empty address fields (`This field is requ
 profile (CHK-01 checks it in the stored order), Confirm without network, TM-013 (Low). TM-014 and TM-015 are API
 bugs, outside this UI suite.
 
+## Account (drawer → Invoices, Favorites)
+
+Goal: a signed-in user sees their orders, each with its number, date and total, and keeps a list of favorite products.
+Parts: the Invoices screen (`GET /invoices` each time it opens), the heart in the product details (`POST /favorites`),
+the Favorites screen (`GET /favorites` each time it opens; swipe left → Remove → `DELETE /favorites/<id>`). Specs:
+`test/specs/account/invoices.e2e.ts`, `favorites.e2e.ts`.
+
+**Risks:** another user's orders or a wrong total in the list (ACC-01 places its own orders and counts the rows);
+order times shown in the wrong zone (TM-016); a favorite removed on the screen but kept on the server (ACC-04 reads
+the API).
+
+**Data.** Every test registers its own user through the API and signs in through the UI. Orders come from
+`placeOrder()`, the `POST /invoices` request the app's Confirm Checkout sends (CHK-01 places one through the UI); the
+favorite of ACC-04 comes from `POST /favorites`. ACC-02 needs a device time zone other than UTC (the AVD runs
+Europe/Bucharest, UTC+2): on a UTC device both times are the same, and `toDeviceTime()` stops the test.
+
+| ID     | Pri | Preconditions                                                                   | Steps / input                                                 | Expected result                                                                            | Requirement                                                                | Status | Test title                                                                               | Tag           |
+| ------ | --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- | ------------- |
+| ACC-01 | P1  | Signed in (new user via API); orders: 1 × first product; 2 × first + 1 × second | Drawer → Invoices                                             | Each row shows `#<number>` and the total the API stored (`$14.15`, `$40.31`); two rows     | The account lists the user's own orders (drawer item `Invoices`)           | auto   | should list each order with its number and total when the user opens Invoices            | `@smoke`      |
+| ACC-02 | P2  | Signed in; one order; device time zone other than UTC                           | Drawer → Invoices                                             | The order time in the device's zone, same format: `17:07:55` UTC reads `19:07:55` at UTC+2 | Assumption: a phone shows times in its own zone, as Android itself; TM-016 | skip   | should show the order time in the device time zone when the user opens Invoices [TM-016] | `@regression` |
+| ACC-03 | P1  | Signed in, no favorites                                                         | Details of the first product, tap the heart, close; Favorites | The heart reads `Remove from favorites`; Favorites lists the product                       | App labels `Add to favorites`, `Remove from favorites`                     | auto   | should list the product in Favorites when the user adds it from the product details      | `@regression` |
+| ACC-04 | P2  | Signed in; one favorite via API                                                 | Favorites, swipe the row left, Remove                         | `No Favorites Found`; `GET /favorites` is empty                                            | App texts `Swipe a favorite left to remove it`, `No Favorites Found`       | auto   | should remove the favorite when the user swipes it left and taps Remove                  | `@regression` |
+
+Not automated, to keep the demo small: the invoice details (lines, address, payment; the full card number is
+TM-017), a user without orders, the heart on the cards (disabled for a guest; its state has no label, TM-018), the heart
+without network (TM-019), a favorite added twice (`409 Duplicate Entry`).
+
 ## Not covered yet
 
 - Registration through the UI: the first walkthrough saw a success message while the user was not created in API v4;
   to be re-checked and registered as a bug before it is automated.
-- Favorites, invoices, the account, Rentals tab: planned for the next branches.
+- The Rentals tab.
 - Grid view (`toggle-view-button`); Add to Cart on the cards (CART-14).

@@ -23,6 +23,8 @@ interface ProductPage {
 
 /** Account created through the API for one test. The password is generated, so it is not a secret worth hiding. */
 export interface TestUser {
+  /** The API user id; v4 orders take it from the request body (`user_id`). */
+  id: number;
   firstName: string;
   lastName: string;
   email: string;
@@ -42,6 +44,8 @@ export interface Address {
 /** An order as `GET /invoices` returns it (v4 field names). */
 export interface Invoice {
   invoice_number: string;
+  /** Server time in UTC without a zone: `2026-12-14 17:07:55`. */
+  invoice_date: string;
   total: number;
   payment_method: string;
   payment_account_name: string | null;
@@ -52,6 +56,12 @@ export interface Invoice {
   billing_country: string;
   billing_postcode: string;
   invoicelines: { product_id: number; unit_price: number; quantity: number }[];
+}
+
+/** A favorite as v4 stores it: its own id (the Favorites screen puts it into the Remove button's test id). */
+export interface Favorite {
+  id: number;
+  product_id: number;
 }
 
 interface LoginResponse {
@@ -68,13 +78,11 @@ async function getJson<T>(path: string, token?: string): Promise<T> {
 }
 
 /** The response body is kept in the error: v4 explains a 422 field by field. */
-async function postJson<T>(path: string, body: unknown, expectedStatus: number): Promise<T> {
+async function postJson<T>(path: string, body: unknown, expectedStatus: number, token?: string): Promise<T> {
   const url = new URL(path, env.apiBaseUrl);
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
   if (response.status !== expectedStatus) {
     throw new Error(`POST ${url.href} failed: HTTP ${response.status} ${await response.text()}`);
   }
@@ -86,12 +94,12 @@ async function postJson<T>(path: string, body: unknown, expectedStatus: number):
  * The first name is unique per run, so a greeting with it proves the app shows this user's data.
  */
 export async function createUser(): Promise<TestUser> {
-  const id = randomUUID();
-  const user: TestUser = {
-    firstName: `Qa${id.slice(0, 8)}`,
+  const uuid = randomUUID();
+  const profile: Omit<TestUser, 'id'> = {
+    firstName: `Qa${uuid.slice(0, 8)}`,
     lastName: 'Tester',
-    email: `qa-${id}@example.com`,
-    password: `Qa1!${id.slice(0, 12)}`,
+    email: `qa-${uuid}@example.com`,
+    password: `Qa1!${uuid.slice(0, 12)}`,
     address: {
       street: '1 Test Street',
       city: 'Testville',
@@ -100,24 +108,24 @@ export async function createUser(): Promise<TestUser> {
       postcode: '1234AB',
     },
   };
-  await postJson(
+  const { id } = await postJson<{ id: number }>(
     'users/register',
     {
-      first_name: user.firstName,
-      last_name: user.lastName,
-      email: user.email,
-      password: user.password,
+      first_name: profile.firstName,
+      last_name: profile.lastName,
+      email: profile.email,
+      password: profile.password,
       dob: '1990-01-15',
       phone: '0612345678',
-      address: user.address.street,
-      city: user.address.city,
-      state: user.address.state,
-      country: user.address.country,
-      postcode: user.address.postcode,
+      address: profile.address.street,
+      city: profile.address.city,
+      state: profile.address.state,
+      country: profile.address.country,
+      postcode: profile.address.postcode,
     },
     201,
   );
-  return user;
+  return { id, ...profile };
 }
 
 /** The user's orders, newest first as the API returns them (first page: a test user has only its own few). */
@@ -126,11 +134,62 @@ export async function getInvoices(user: TestUser): Promise<Invoice[]> {
   return data;
 }
 
+/** One of the user's orders, by its number. Fails when the user has no such order. */
+export async function getInvoice(user: TestUser, invoiceNumber: string): Promise<Invoice> {
+  const invoice = (await getInvoices(user)).find((item) => item.invoice_number === invoiceNumber);
+  if (!invoice) throw new Error(`GET /invoices has no order ${invoiceNumber} for ${user.email}`);
+  return invoice;
+}
+
 /**
- * Bearer token for API setup on behalf of the user (cart, favorites, orders). It lives 5 minutes.
+ * Places an order for the user with the request the app's Confirm Checkout sends, `POST /invoices` (CHK-01 places one
+ * through the UI): the lines with their catalog prices, their total, the profile address and a bank transfer. v4 takes
+ * `user_id` and the total from the body (TM-014, TM-015), so they are sent as the app sends them. Returns the number
+ * and total the API stored.
+ */
+export async function placeOrder(
+  user: TestUser,
+  lines: CartLine[],
+): Promise<Pick<Invoice, 'invoice_number' | 'total'>> {
+  return postJson<Pick<Invoice, 'invoice_number' | 'total'>>(
+    'invoices',
+    {
+      user_id: user.id,
+      billing_address: user.address.street,
+      billing_city: user.address.city,
+      billing_state: user.address.state,
+      billing_country: user.address.country,
+      billing_postcode: user.address.postcode,
+      payment_method: 'Bank Transfer',
+      payment_account_name: 'Auto Tester',
+      payment_account_number: '123456789',
+      total: totalCents(lines) / 100,
+      invoicelines: lines.map(({ product, quantity }) => ({
+        product_id: product.id,
+        unit_price: product.price,
+        quantity,
+      })),
+    },
+    201,
+    await getAuthToken(user),
+  );
+}
+
+/** Marks the product as the user's favorite, as the heart of the product details does (`POST /favorites`). */
+export async function addFavorite(user: TestUser, product: Product): Promise<Favorite> {
+  return postJson<Favorite>('favorites', { product_id: product.id }, 201, await getAuthToken(user));
+}
+
+/** The user's favorites, the list the Favorites screen loads when it opens. */
+export async function getFavorites(user: TestUser): Promise<Favorite[]> {
+  return getJson<Favorite[]>('favorites', await getAuthToken(user));
+}
+
+/**
+ * Bearer token for requests on behalf of the user (orders, favorites). It lives 5 minutes.
  * A 401 for a user created minutes ago means the shared database was reset: report it, do not retry.
  */
-export async function getAuthToken(user: TestUser): Promise<string> {
+async function getAuthToken(user: TestUser): Promise<string> {
   const { access_token } = await postJson<LoginResponse>(
     'users/login',
     { email: user.email, password: user.password },
@@ -139,21 +198,19 @@ export async function getAuthToken(user: TestUser): Promise<string> {
   return access_token;
 }
 
-/** First product of the default catalog page, the same request the app sends on start. */
-export async function getFirstCatalogProduct(): Promise<Product> {
-  const { data } = await getJson<ProductPage>('products?page=1');
-  const [first] = data;
-  if (!first) throw new Error('API returned an empty catalog: the shared database may be resetting');
-  return first;
-}
-
-/** The first two products of the default catalog page: different products for a cart of two lines. */
+/** The first two products of the default catalog page (the request the app sends on start): two different products. */
 export async function getFirstTwoCatalogProducts(): Promise<[Product, Product]> {
   const { data } = await getJson<ProductPage>('products?page=1');
   const [first, second] = data;
   if (!first || !second)
     throw new Error('API returned fewer than 2 products: the shared database may be resetting');
   return [first, second];
+}
+
+/** First product of the default catalog page. */
+export async function getFirstCatalogProduct(): Promise<Product> {
+  const [first] = await getFirstTwoCatalogProducts();
+  return first;
 }
 
 /**
@@ -208,9 +265,9 @@ export interface CartLine {
  * arithmetic cannot shift a cent. One line gives the line price (`$28.30` for 2 × $14.15), all lines the cart total.
  */
 export function formatTotal(...lines: CartLine[]): string {
-  const cents = lines.reduce(
-    (sum, { product, quantity }) => sum + Math.round(product.price * 100) * quantity,
-    0,
-  );
-  return formatPrice(cents / 100);
+  return formatPrice(totalCents(lines) / 100);
+}
+
+function totalCents(lines: CartLine[]): number {
+  return lines.reduce((sum, { product, quantity }) => sum + Math.round(product.price * 100) * quantity, 0);
 }

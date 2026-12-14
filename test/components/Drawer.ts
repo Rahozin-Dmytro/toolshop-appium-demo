@@ -1,5 +1,5 @@
 import type { ChainablePromiseElement } from 'webdriverio';
-import { byTestId } from '../helpers/selectors';
+import { byA11y, byTestId } from '../helpers/selectors';
 
 /**
  * Navigation drawer opened from the header. Its items depend on the session:
@@ -17,6 +17,25 @@ class Drawer {
 
   get logoutButton(): ChainablePromiseElement {
     return $(byTestId('nav-logout'));
+  }
+
+  /** Signed-in items without a test id: found by their label. */
+  get invoicesLink(): ChainablePromiseElement {
+    return $(byA11y('Invoices'));
+  }
+
+  get favoritesLink(): ChainablePromiseElement {
+    return $(byA11y('Favorites'));
+  }
+
+  async openInvoices(): Promise<void> {
+    await this.invoicesLink.waitForDisplayed({ timeoutMsg: 'Invoices item did not appear in the drawer' });
+    await this.invoicesLink.click();
+  }
+
+  async openFavorites(): Promise<void> {
+    await this.favoritesLink.waitForDisplayed({ timeoutMsg: 'Favorites item did not appear in the drawer' });
+    await this.favoritesLink.click();
   }
 
   /** The drawer slides in after the header tap. `waitForClickable` is browser-only, so wait for the item to show. */

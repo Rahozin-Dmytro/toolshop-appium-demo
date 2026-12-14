@@ -12,6 +12,8 @@ Durable record of the exploratory work that the tests and AI rules in this repo 
 | Third    | 2026-12-13, ~21:25–21:30 UTC (23:25–23:30 Kyiv): wrong password, Logout                                                             |
 | Fourth   | 2026-12-13 ~23:38 – 2026-12-14 ~00:00 UTC (01:38–02:00 Kyiv): catalog — search, Filter & Sort, details; API v4; web bug cross-check |
 | Fifth    | 2026-12-14, ~12:00–13:25 UTC (14:00–15:25 Kyiv): cart — add, quantity, remove, restart, sign-in/out, app storage; web bug check     |
+| Sixth    | 2026-12-14, ~15:38–15:40 UTC (17:38–17:40 Kyiv): checkout — order, payment check, API v4 orders                                     |
+| Seventh  | 2026-12-14, ~17:07–17:15 UTC (19:07–19:15 Kyiv): account — Invoices, invoice details, Favorites, the heart; API v4; web bug check   |
 | Accounts | A new user registered through the API for each check; no shared or seeded accounts                                                  |
 | Secrets  | No tokens or passwords recorded                                                                                                     |
 
@@ -64,18 +66,18 @@ React Native `testID` = Android `resource-id` **without** the package prefix, so
 
 ### Products tab
 
-| Element             | `resource-id`                                    | `content-desc`                           |
-| ------------------- | ------------------------------------------------ | ---------------------------------------- |
-| Filter and sort     | `filter-sort-button`                             | `Filter and sort`                        |
-| Search              | `search-input`                                   | –                                        |
-| Grid / list toggle  | `toggle-view-button`                             | `Switch to grid view`                    |
-| List                | `product-list` (ScrollView)                      | –                                        |
-| Card                | `product-item-<n>`                               | –                                        |
-| Card details button | `product-details-<n>`                            | `View details for <name>`                |
-| Title / price       | `product-title`, `product-price`                 | –                                        |
-| Quantity            | `decrease-button`, `quantity`, `increase-button` | `Decrease quantity`, `Increase quantity` |
-| Add to cart         | `add-to-cart-button`                             | `Add product to cart`                    |
-| Favorite            | `favorite-button`                                | `Favorite this product`                  |
+| Element             | `resource-id`                                    | `content-desc`                                                        |
+| ------------------- | ------------------------------------------------ | --------------------------------------------------------------------- |
+| Filter and sort     | `filter-sort-button`                             | `Filter and sort`                                                     |
+| Search              | `search-input`                                   | –                                                                     |
+| Grid / list toggle  | `toggle-view-button`                             | `Switch to grid view`                                                 |
+| List                | `product-list` (ScrollView)                      | –                                                                     |
+| Card                | `product-item-<n>`                               | –                                                                     |
+| Card details button | `product-details-<n>`                            | `View details for <name>`                                             |
+| Title / price       | `product-title`, `product-price`                 | –                                                                     |
+| Quantity            | `decrease-button`, `quantity`, `increase-button` | `Decrease quantity`, `Increase quantity`                              |
+| Add to cart         | `add-to-cart-button`                             | `Add product to cart`                                                 |
+| Favorite (heart)    | `favorite-button`                                | `Favorite this product` in both states (TM-018); disabled for a guest |
 
 `product-title`, `product-price` and the buttons repeat in every card: find the card by `View details for <name>`,
 then its children. `<n>` is the API product id (v4 ids are integers: `product-item-9` is Thor Hammer), not a list
@@ -108,14 +110,15 @@ modal moves; while the keyboard is up, the first tap on an option only closes th
 
 ### Product details (modal)
 
-| Element      | `resource-id`                                    | Notes                                                                        |
-| ------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Close        | `close-button`                                   | `content-desc="Close product details"`                                       |
-| Title, price | `product-title`, `product-price`                 | same ids as the cards; the cards are not in the tree while the modal is open |
-| Image        | –                                                | `content-desc="<name> product image"`                                        |
-| Description  | `product-description`                            | the API `description` in full                                                |
-| Quantity     | `decrease-button`, `quantity`, `increase-button` |                                                                              |
-| Add to cart  | `add-to-cart-button`                             | `content-desc="Add to Cart"`; enabled even with `stock: 0` (TM-004)          |
+| Element      | `resource-id`                                    | Notes                                                                                      |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Close        | `close-button`                                   | `content-desc="Close product details"`                                                     |
+| Title, price | `product-title`, `product-price`                 | same ids as the cards; the cards are not in the tree while the modal is open               |
+| Image        | –                                                | `content-desc="<name> product image"`                                                      |
+| Description  | `product-description`                            | the API `description` in full                                                              |
+| Quantity     | `decrease-button`, `quantity`, `increase-button` |                                                                                            |
+| Add to cart  | `add-to-cart-button`                             | `content-desc="Add to Cart"`; enabled even with `stock: 0` (TM-004)                        |
+| Favorite     | `favorite-button`                                | `Add to favorites`, after the tap `Remove from favorites` (once `POST /favorites` answers) |
 
 ### Cart
 
@@ -160,6 +163,24 @@ screen's own element.
 | Payment | result    | `confirmation-message`, `error-message`                                         | `Payment was successful`; `Network error during validation.`, `Network error while placing order.`                                                              |
 | Payment | confirm   | `checkout-button`                                                               | `Confirm Checkout`; `Confirm Checkout, busy` and disabled while the order is sent                                                                               |
 | Order   | success   | `order-success`, `confirmation-message`, `home-button`                          | `Order placed!`, `Thanks for your order! Your invoice number is INV-…`, `Back to Home`                                                                          |
+
+### Invoices and Favorites
+
+Both open from the drawer of a signed-in user and load their list from the API every time they open. Header:
+`back-button` (`Go back`) and `header-title` (`Invoices`, `Favorites`).
+
+| Screen    | Element     | `resource-id`                                                              | Notes                                                                                                                                        |
+| --------- | ----------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invoices  | list        | `invoice-list`                                                             | `GET /invoices`, newest first; footer `end-of-invoice-list`                                                                                  |
+| Invoices  | row         | `invoice-item-<invoice number>`                                            | `content-desc` `Invoice <number>, <date>, total <total>`; a real subtree                                                                     |
+| Invoices  | row content | `invoice-number`, `invoice-total`, `invoice-date`                          | `#INV-2026000004`, `$40.31`, `2026-12-14 17:07:55` (UTC as is, TM-016); `3 items` (sum of quantities) and `<street>, <city>` have no id      |
+| Invoices  | details     | `close-button` (`Close invoice details`), `invoice-number`, `invoice-date` | modal after a tap on a row; lines: `quantity` (`2×`), `product-name`, `product-price` (line price); `total-price`, `billing-address-summary` |
+| Invoices  | payment     | `payment-method`, `payment-account-name`, `payment-account-number`         | in the details; the account number in full (TM-017)                                                                                          |
+| Favorites | list        | `favorite-list`                                                            | `GET /favorites`; hint `swipe-hint` `Swipe a favorite left to remove it`                                                                     |
+| Favorites | row         | `favorite-item-<product id>`                                               | its parent's `content-desc` is `<name> product image, Product name: <name>`                                                                  |
+| Favorites | title       | `product-title`                                                            | `content-desc` `Product name: <name>`; a sibling of `favorite-item-<id>`, not inside it                                                      |
+| Favorites | remove      | `remove-favorite-<favorite id>`                                            | `Remove favorite`, text `Remove`; under the row until it is swiped left; `DELETE /favorites/<id>`, the row goes once the answer is in        |
+| Favorites | empty       | `empty-favorite-list`                                                      | `No Favorites Found`                                                                                                                         |
 
 ### Drawer
 
@@ -239,9 +260,9 @@ The form moves up when the keyboard opens: element positions change between typi
 - The cart survives a restart (force-stop and launch), sign-in (the guest's cart stays) and logout (TM-010: the user's
   cart stays and passes to the next user who signs in). The web keeps its cart in `sessionStorage` and does not tie it
   to the user either, but there it ends with the browser tab.
-- Swiping a line left uncovers Remove; a tap on Remove deletes the line at once (no confirmation). A swipe of any
-  length (890 px, slow or fast) stops at the same open position, the width of Remove: swiping alone never deletes. Removing the last
-  line shows `Your cart is empty` and the badge goes away.
+- Swiping a line left uncovers Remove; a tap on Remove deletes the line at once (no confirmation). A swipe of any length
+  (890 px, slow or fast) stops at the same open position, the width of Remove: swiping alone never deletes. Removing the
+  last line shows `Your cart is empty` and the badge goes away.
 - No `ReactNativeJS` errors or warnings in logcat while adding, changing and removing items.
 
 ### Checkout facts (2026-12-14)
@@ -262,6 +283,30 @@ The form moves up when the keyboard opens: element positions change between typi
 - No network: Validate shows `Network error during validation.` at once. Confirm showed `Confirm Checkout, busy` for over
   20 s and `Network error while placing order.` only after the network was back, then Confirm again (once; whether an
   order was stored was not checked).
+
+### Account facts (2026-12-14)
+
+- Invoices and Favorites load from the API every time they open: an order or a favorite made through the API shows at
+  once. The app logs no request URLs for them (logcat shows only the product requests).
+- `invoice_date` is the server time in UTC without a zone (`2026-12-14 17:07:55` for an order placed at 17:07:55
+  UTC). The app shows it as it is, in the list, the row label and the details, on a device whose clock reads 19:07
+  (Europe/Bucharest, UTC+2; TM-016). The answer of `POST /invoices` writes the same time with dashes (`17-07-55`),
+  `GET /invoices` with colons: tests read the expected time from `GET`.
+- The invoice details show the payment as stored: a Credit Card order with the account number `4111111111111111`
+  shows it in full, and `GET /invoices` returns it in plain text (TM-017). The order status (`AWAITING_FULFILLMENT`)
+  is not shown.
+- The heart: on the cards and in the product details (`favorite-button`), disabled on the cards for a guest. A tap
+  sends `POST /favorites {product_id}`, and the heart changes only after the answer; without network nothing changes
+  and no message comes (TM-019). On a card the label is `Favorite this product` in both states, only the icon glyph
+  changes (TM-018); in the details the label tells the state.
+- The card hearts show the favorites the app loaded at start: a favorite added through the API shows in Favorites at
+  once, on its card only after a restart.
+- v4 favorites: the same product again → 409 `Duplicate Entry`; another user's `GET /favorites/<id>` → 200 with the
+  favorite (web TS-003); `DELETE /favorites/<id>` → 204 for an unknown id and for another user's favorite, which stays
+  (web TS-014). Another user's `GET /invoices/<id>` → 200 `[]`; `GET /invoices/<number>/download-pdf` → 404 (v4 has no
+  invoice PDFs).
+- The session outlived the token's `expires_in` of 300 s: six minutes after sign-in, Favorites still loaded a favorite
+  added through the API.
 
 ## 5. Launch and timing
 
@@ -327,17 +372,35 @@ message with no further harm, cosmetic.
 | TM-008 | Search                     | Filter by brand `Brand name 2` (2 cards), tap the search box                                                                              | The keyboard opens and stays; the user types the term                                                                                                    | The keyboard opens and closes within 0.3 s: the smaller list reaches its end, the app loads `page=2` and hides the keyboard (logcat `onRequestHide … HIDE_SOFT_INPUT`); a second tap works. 3 of 4 runs                                                                                                                                                            | Medium   |
 | TM-009 | Cart quantity              | Clean app; add Combination Pliers; in the cart tap `+` until 99, then once more                                                           | The quantity stays at 99, as on the web (`You can order at most 99 of this product.`; API v5 accepts `quantity` 1–99)                                    | 100, 101, …: no limit (103 seen, while the API stock is 11); the badge shows `99+`; the bundle has no limit text. v4 takes the order quantity as the client sends it (`invoicelines[].quantity`)                                                                                                                                                                   | Low      |
 | TM-010 | Cart and logout            | Clean app; user A signs in, adds Combination Pliers, logs out; user B signs in on the same device, opens the cart                         | Logout clears the user's cart (and the checkout data kept with it); B starts with an empty cart                                                          | A's line is in B's cart (2026-12-14 13:22 UTC, new users via API): logout keeps the cart, sign-in keeps the cart found on the device. After an order the same entry keeps `billingAddress` and `paymentDetails` through logout; the next user does not see them (checkout facts). The web keeps its `sessionStorage` cart after sign-out too, but only for the tab | Medium   |
-| TM-011 | Payment                    | Checkout to the payment step; Bank Transfer (any method) with account name and number empty; Validate                                     | Validate disabled or field errors: the web does not confirm empty details (web CHK-16)                                                                   | `Payment was successful` and Confirm Checkout; the order is stored without details. `POST /payment/check` answers 200 to `{}` and to the method `bitcoin` (web TS-027, TS-036)                                                                                                                                                                                     | Medium   |
-| TM-012 | Payment                    | Validate Gift Card with empty fields (`Payment was successful`), switch to Bank Transfer, type the account name `A`, Confirm Checkout     | A changed method or details needs a new check (web TS-028)                                                                                               | Confirm stays offered; the order is stored as Bank Transfer, `A`, no number, while the check was for Gift Card (INV-2026000003, 2026-12-14 15:38 UTC)                                                                                                                                                                                                              | Medium   |
+| TM-011 | Payment                    | Checkout to the payment step; Bank Transfer (any method) with account name and number empty; Validate                                     | Validate disabled while the account name and number are empty: the web does not confirm empty details (web CHK-16)                                       | `Payment was successful` and Confirm Checkout; the order is stored without details. `POST /payment/check` answers 200 to `{}` and to the method `bitcoin` (web TS-027, TS-036)                                                                                                                                                                                     | Medium   |
+| TM-012 | Payment                    | Validate Gift Card with empty fields (`Payment was successful`), switch to Bank Transfer, type the account name `A`, Confirm Checkout     | Confirm Checkout disappears until the changed method or details are validated again (web TS-028)                                                         | Confirm stays offered; the order is stored as Bank Transfer, `A`, no number, while the check was for Gift Card (INV-2026000003, 2026-12-14 15:38 UTC)                                                                                                                                                                                                              | Medium   |
 | TM-013 | Payment                    | Payment step; choose each method                                                                                                          | Each method asks for what it needs: nothing for Cash on Delivery, card data for Credit Card (as the web)                                                 | Every method shows the same `Account name` and `Account number` with the bank placeholder `NL00 BANK 0000 0000 00`; v4 takes only these two fields                                                                                                                                                                                                                 | Low      |
 | TM-014 | API v4 / orders            | Signed-in user: `POST /invoices` with `total` 0.01 and a line of Combination Pliers with `unit_price` 0.01                                | The catalog price is stored (web PAY-01: totals come from the cart), or 422                                                                              | 201: INV-2026000004 stored with total 0.01 and unit price 0.01 (2026-12-14 15:40 UTC). The app computes the total itself and sends it                                                                                                                                                                                                                              | High     |
 | TM-015 | API v4 / orders            | Test user A: `POST /invoices` with `user_id` of test user B                                                                               | The order belongs to the caller (the token), or 403 (web PAY-02)                                                                                         | 201: INV-2026000005 stored for user B. `user_id` is a required field of the body                                                                                                                                                                                                                                                                                   | High     |
+| TM-016 | Invoices                   | Signed-in user with an order; device time zone Europe/Bucharest (UTC+2); open Invoices                                                    | The time the device's clock read when the order was placed (`19:07:55`), or the time with its zone                                                       | `2026-12-14 17:07:55`: the API's UTC `invoice_date` as it is, without a zone, in the list, the row label and the details. Near midnight the date is a day off too                                                                                                                                                                                                  | Medium   |
+| TM-017 | Invoice details            | Order by Credit Card with the account number `4111111111111111` (every method asks for an account number, TM-013); Invoices → the order   | At most the last 4 digits, on the screen and in the API (web TS-029; PCI DSS 3.3)                                                                        | The number in full in `payment-account-number`; `GET /invoices` returns it in plain text (INV-2026000006, 2026-12-14 17:13 UTC)                                                                                                                                                                                                                                    | High     |
+| TM-018 | Products (a11y)            | Signed in; tap the heart of a card; read the view tree                                                                                    | The card heart tells its state (`Remove from favorites`, a selected state), as the heart in the details does                                             | `content-desc` stays `Favorite this product`, `selected` and `checked` stay false; only the icon glyph changes                                                                                                                                                                                                                                                     | Low      |
+| TM-019 | Favorites offline          | Signed in; product details; airplane mode on; tap the heart                                                                               | A message that the favorite was not saved, as Validate's `Network error during validation.`                                                              | Nothing: the heart stays `Add to favorites`, no message; nothing is stored (2026-12-14 ~17:16 UTC)                                                                                                                                                                                                                                                                 | Low      |
 
-Covered by: TM-011 — CHK-05, TM-012 — CHK-06 in `test/specs/checkout/checkout.e2e.ts` (`it.skip`); TM-013 has no test (Low); TM-014 and TM-015 have no test: API only, outside this UI suite; TM-010 — CART-11 in `test/specs/cart/persistence.e2e.ts` (`it.skip`); TM-001 — AUTH-03 in `test/specs/auth/login.e2e.ts` (`it.skip`); TM-002 — CAT-07 and TM-003 — CAT-08 in
-`test/specs/catalog/search.e2e.ts`, TM-004 — CAT-27 in `test/specs/catalog/product-details.e2e.ts`, TM-009 — CART-10
-in `test/specs/cart/cart.e2e.ts` (`it.skip`). TM-005 – TM-008 have no test: an accessibility label has no user-visible behaviour to assert, the empty-state flash lasts
-under a second (a test would race it), a placeholder is cosmetic, and whether the keyboard closes depends on when
-`page=2` is requested (CAT-08 filters to a longer list to stay clear of it).
+Tests of the registered bugs (`it.skip` until the fix):
+
+| Bug    | Case    | Spec                                        |
+| ------ | ------- | ------------------------------------------- |
+| TM-001 | AUTH-03 | `test/specs/auth/login.e2e.ts`              |
+| TM-002 | CAT-07  | `test/specs/catalog/search.e2e.ts`          |
+| TM-003 | CAT-08  | `test/specs/catalog/search.e2e.ts`          |
+| TM-004 | CAT-27  | `test/specs/catalog/product-details.e2e.ts` |
+| TM-009 | CART-10 | `test/specs/cart/cart.e2e.ts`               |
+| TM-010 | CART-11 | `test/specs/cart/persistence.e2e.ts`        |
+| TM-011 | CHK-05  | `test/specs/checkout/checkout.e2e.ts`       |
+| TM-012 | CHK-06  | `test/specs/checkout/checkout.e2e.ts`       |
+| TM-016 | ACC-02  | `test/specs/account/invoices.e2e.ts`        |
+
+No test, on purpose: TM-005 and TM-018 are accessibility labels with no user-visible behaviour to assert; the
+empty-state flash of TM-006 lasts under a second (a test would race it); TM-007 is a cosmetic placeholder; whether the
+keyboard of TM-008 closes depends on when `page=2` is requested (CAT-08 filters to a longer list to stay clear of it);
+TM-013 is Low; TM-014 and TM-015 are API bugs, outside this UI suite; TM-017 and TM-019 stay out of the small account
+set (TM-019 needs the network off for one tap).
 
 ### To re-check before registering
 
@@ -345,8 +408,6 @@ Seen once in the first walkthrough; steps and results not re-verified yet, so th
 
 - Registration through the UI shows success, but the user does not exist in API v4.
 - An expired session shows the raw `Unauthorized` with no way back to Sign In.
-- Invoice dates are shown in UTC without a time zone.
-- The favorite state is not exposed to accessibility.
 - After Back out of the app and opening it again, the search box still shows the last term (`xyz123`) while the list
   shows the whole catalog (2026-12-14, once).
 
@@ -359,7 +420,7 @@ checked against the app and API v4 (the web runs v5):
 | ----------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | TS-066                        | A search lists rentals                                                       | Reproduced in the app and API → TM-002                                                                |
 | TS-050                        | The sort shows as chosen, but the search request drops it                    | Same effect, other cause: the app sends sort and filters, `/products/search` ignores them → TM-003    |
-| TS-009                        | The cart API accepts an out-of-stock product (the web UI disables it)        | The app does not disable it → TM-004; the cart API side goes with the cart branch                     |
+| TS-009                        | The cart API accepts an out-of-stock product (the web UI disables it)        | The app does not disable it → TM-004; v4 has no cart API (see the cart table below)                   |
 | TS-057                        | Catalog accessibility                                                        | Chip remove buttons and chosen options without labels → TM-005                                        |
 | TS-006                        | Unknown sort column → 500                                                    | Reproduced in v4 (`sort=foo,asc` → 500); the app sends only its 4 sorts: API only, no TM              |
 | TS-061                        | `sort=stock,asc` leaks the stock order                                       | Reproduced in v4 (Long Nose Pliers first); v4 also returns `stock` itself: API only, no TM            |
@@ -390,3 +451,12 @@ The checkout bugs of the web registry (2026-12-14):
 
 Not applicable in the app: guest checkout, postcode lookup and card fields (TS-038–TS-040, TS-044–TS-046). Not checked:
 the other order endpoints (TS-029, TS-031–TS-035).
+
+The account bugs of the web registry (2026-12-14):
+
+| Web    | Web bug                                                      | Mobile                                                                                                    |
+| ------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| TS-029 | Card and account data in plain text on the invoice           | Reproduced: the invoice details show the number in full → TM-017                                          |
+| TS-003 | Another user's favorite readable by id                       | Reproduced in v4 (200); API only, no TM                                                                   |
+| TS-014 | `DELETE /favorites/{id}` answers 204 when nothing is deleted | Reproduced in v4 (unknown id, another user's favorite); API only, no TM                                   |
+| –      | Not applicable, not reproduced, not checked                  | TS-034: v4 has no invoice PDFs (404). TS-011, TS-012: the session outlived the token. TS-035: not checked |

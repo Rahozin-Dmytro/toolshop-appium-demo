@@ -33,7 +33,7 @@ test/matchers/           custom expect matchers (toListProducts: a list longer t
 test/specs/<feature>/    *.e2e.ts specs
 docs/test-cases.md       test design: case id, requirement, status, test title (every test calls testCase(id))
 docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug registry (TM-xxx)
-.github/workflows/       secret-scan.yml: gitleaks over the whole git history (CI, GitHub)
+.github/workflows/       check.yml: npm run check (lint, typecheck, format); secret-scan.yml: gitleaks over the git history
 ```
 
 ## Golden rules (non-negotiable)

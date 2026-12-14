@@ -7,7 +7,7 @@ description: Use when asked to write, add or automate a test, cover a scenario/f
 
 Follow the steps in order. Do not skip step 1–2 even for "small" tests.
 
-1. **Clarify the scenario.** One line: preconditions → action → expected result, plus tags. If the expected result is unknown, ask the user. If a `test-design` table exists, take the scenario, title and tag from it.
+1. **Clarify the scenario.** One line: preconditions → action → expected result, plus tags. If the expected result is unknown, ask the user. If the case is already designed in `docs/test-cases.md` (skill `test-design`), take the scenario, title and tag from it.
 2. **Reuse first.** Search `test/pageobjects`, `test/components`, `test/helpers` for what exists. Extend existing classes instead of creating parallel ones. Also search the specs for the same behaviour; extend the existing spec instead of duplicating coverage.
 3. **Explore the real screen** on the emulator: `adb shell uiautomator dump` (or Appium Inspector) — only to read the view tree. Pick testIDs (`resource-id`), then content-desc. Note dynamic parts (loaders, modals that move with the keyboard, async lists) and the API request the screen sends (the app logs request URLs: `adb logcat -s ReactNativeJS`).
 4. **Page Object.** Getters for elements via `byTestId()` / `byA11y()` / `byText()`, intent-named async methods, waits for dynamic states inside methods. Follow `test/pageobjects/ProductsPage.ts`.
@@ -27,4 +27,4 @@ Follow the steps in order. Do not skip step 1–2 even for "small" tests.
 - [ ] Every absence assertion follows an anchor that the screen has rendered
 - [ ] Seen failing on its own assertion when the behaviour is broken
 - [ ] Reviewed by `test-reviewer`, valid findings fixed
-- [ ] Independent: passes alone and with other specs in parallel, creates its own state
+- [ ] Independent: passes alone and in the full suite, in any order, creates its own state

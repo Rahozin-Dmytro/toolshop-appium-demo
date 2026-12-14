@@ -1,4 +1,5 @@
 import { expect } from '@wdio/globals';
+import { header } from '../../components/Header';
 import {
   createUser,
   getFirstCatalogProduct,
@@ -86,7 +87,7 @@ describe('Checkout', () => {
 
     await step('No badge, and the cart is empty', async () => {
       await expect(productsPage.productTitle(product.name)).toBeDisplayed();
-      await expect(cartPage.header.cartQuantity).not.toBeDisplayed();
+      await expect(header.cartQuantity).not.toBeDisplayed();
       await cartPage.open();
       await expect(cartPage.emptyCartMessage).toHaveText('Your cart is empty');
     });
