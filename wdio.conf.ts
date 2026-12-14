@@ -35,7 +35,6 @@ export const config: WebdriverIO.Config = {
   waitforTimeout: 10_000,
   connectionRetryTimeout: 240_000,
   connectionRetryCount: 1,
-  specFileRetries: env.ci ? 1 : 0,
 
   framework: 'mocha',
   mochaOpts: { ui: 'bdd', timeout: 90_000 },

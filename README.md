@@ -1,5 +1,6 @@
 # Toolshop test automation — Appium mobile (Android)
 
+[![E2E](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml)
 [![Check](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml)
 
 Mobile UI tests for the **Toolshop** Android app — the React Native demo app by
@@ -126,9 +127,15 @@ the UI on top of the API-created user. API v4 has no cart, so a cart is written 
 
 ## CI
 
+[`e2e.yml`](.github/workflows/e2e.yml) runs the whole suite on Android emulators for every pull request into `main`,
+daily on `main` and on demand: two shards, each on its own runner with one Google APIs x86_64 emulator (WDIO
+`--shard`), then one Allure report from both (artifact `allure-report`). No retries: a test that fails once fails the
+run. The shards start only between :10 and :45 UTC, clear of the hourly reset of the shared database
+([`scripts/wait-outside-db-reset.sh`](scripts/wait-outside-db-reset.sh)).
+
 [`check.yml`](.github/workflows/check.yml) runs lint, type and format checks, and
 [`secret-scan.yml`](.github/workflows/secret-scan.yml) runs gitleaks over the whole git history, for every pull request
-into `main` and again on `main` after the merge. Running the tests on an emulator in CI is the next step.
+into `main` and again on `main` after the merge.
 
 Last full local run: 2026-12-14, 33 passed and 9 skipped (known bugs) in 10 minutes, on the Android 14 arm64
 emulator described above.

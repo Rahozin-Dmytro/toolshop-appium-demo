@@ -8,7 +8,8 @@ paths:
 
 - One `wdio.conf.ts`; environment differences only via env variables in `config/env.ts`, never by editing values.
 - `waitforTimeout` stays 10s; do not raise global timeouts to fix one slow test — wait for the specific condition.
-- `specFileRetries` only in CI (`env.ci`), never locally; a retried-and-passed spec is still reported as flaky to the user.
+- No `specFileRetries`, locally or in CI (`.github/workflows/e2e.yml`): a spec that fails once is a bug to find, and a
+  retry would hide it.
 - Screenshots on failure are attached in `afterTest`; keep Allure `outputDir: 'allure-results'`.
 - One emulator = `maxInstances: 1`. A new device/OS version = new entry in `capabilities`, sharing the same `appium:*` options.
 - Session creation includes an emulator cold boot and the UiAutomator2 server install: only `appium:avd*`/install
