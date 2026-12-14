@@ -27,6 +27,14 @@ export function byA11yInList(listTestId: string, label: string): string {
   return `android=new UiScrollable(new UiSelector().resourceId(${JSON.stringify(listTestId)})).scrollIntoView(new UiSelector().description(${JSON.stringify(label)}))`;
 }
 
+/**
+ * Option of a native picker dialog (Spinner) by its text. The options are `CheckedTextView`s; the Spinner shows the
+ * chosen value as a plain `TextView` with the same text, which `byText()` would match too.
+ */
+export function byPickerOption(text: string): string {
+  return `android=new UiSelector().className("android.widget.CheckedTextView").text(${JSON.stringify(text)})`;
+}
+
 /** Visible text, exact match. Last resort for native widgets without testID or label (dialogs, pickers). */
 export function byText(text: string): string {
   return `android=new UiSelector().text(${JSON.stringify(text)})`;

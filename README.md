@@ -11,8 +11,8 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 
 [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
-- 32 tests in 9 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart; 10
-  verified app bugs, 6 of them kept as tests.
+- 38 tests in 10 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart, the
+  checkout; 15 verified app bugs, 8 of them kept as tests.
 - **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
   Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
   is fixed. The bug id is in its title.
@@ -49,6 +49,11 @@ Findings of the first walkthrough get an id only after they are re-checked.
 | TM-008 | Search          | On a short filtered list the keyboard of the search box closes right after it opens  |
 | TM-009 | Cart            | The quantity of a cart line has no upper limit (the web app stops at 99)             |
 | TM-010 | Cart and logout | Logout keeps the cart, and the next user who signs in on the device gets it          |
+| TM-011 | Payment         | Empty payment details pass the check, and the order goes through                     |
+| TM-012 | Payment         | After a successful check, other details can be confirmed without a new check         |
+| TM-013 | Payment         | Every payment method asks for a bank account name and number                         |
+| TM-014 | API v4 / orders | The API stores the total and prices the client sends (an order for $0.01)            |
+| TM-015 | API v4 / orders | The API takes the order's owner from the request body: orders for other users        |
 
 ## Quick start
 

@@ -27,15 +27,42 @@ export interface TestUser {
   lastName: string;
   email: string;
   password: string;
+  /** The profile address; checkout fills its address step from it. */
+  address: Address;
+}
+
+export interface Address {
+  street: string;
+  city: string;
+  state: string;
+  country: string;
+  postcode: string;
+}
+
+/** An order as `GET /invoices` returns it (v4 field names). */
+export interface Invoice {
+  invoice_number: string;
+  total: number;
+  payment_method: string;
+  payment_account_name: string | null;
+  payment_account_number: string | null;
+  billing_address: string;
+  billing_city: string;
+  billing_state: string;
+  billing_country: string;
+  billing_postcode: string;
+  invoicelines: { product_id: number; unit_price: number; quantity: number }[];
 }
 
 interface LoginResponse {
   access_token: string;
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function getJson<T>(path: string, token?: string): Promise<T> {
   const url = new URL(path, env.apiBaseUrl);
-  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`GET ${url.href} failed: HTTP ${response.status}`);
   return (await response.json()) as T;
 }
@@ -65,6 +92,13 @@ export async function createUser(): Promise<TestUser> {
     lastName: 'Tester',
     email: `qa-${id}@example.com`,
     password: `Qa1!${id.slice(0, 12)}`,
+    address: {
+      street: '1 Test Street',
+      city: 'Testville',
+      state: 'Test State',
+      country: 'NL',
+      postcode: '1234AB',
+    },
   };
   await postJson(
     'users/register',
@@ -75,15 +109,21 @@ export async function createUser(): Promise<TestUser> {
       password: user.password,
       dob: '1990-01-15',
       phone: '0612345678',
-      address: '1 Test Street',
-      city: 'Testville',
-      state: 'Test State',
-      country: 'NL',
-      postcode: '1234AB',
+      address: user.address.street,
+      city: user.address.city,
+      state: user.address.state,
+      country: user.address.country,
+      postcode: user.address.postcode,
     },
     201,
   );
   return user;
+}
+
+/** The user's orders, newest first as the API returns them (first page: a test user has only its own few). */
+export async function getInvoices(user: TestUser): Promise<Invoice[]> {
+  const { data } = await getJson<{ data: Invoice[] }>('invoices', await getAuthToken(user));
+  return data;
 }
 
 /**
