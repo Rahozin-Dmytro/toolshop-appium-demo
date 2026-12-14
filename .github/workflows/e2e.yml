@@ -63,8 +63,34 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # A booted emulator saved as a snapshot: a run that finds it starts the emulator in about a minute instead of a
+      # cold boot. The key names everything the AVD is made of; change it when the image or the options change.
+      - name: Cache the AVD and its snapshot
+        id: avd-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api34-google_apis-x86_64-pixel_7-kyiv-v1
+
       # Google APIs image: `seedCart` writes the app storage through `su`, which a Google Play image does not have.
       # A time zone other than UTC, as on the local AVD: ACC-02 compares UTC with the device time.
+      - name: Create the AVD and its snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          avd-name: ${{ env.ANDROID_AVD }}
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Kyiv
+          disable-animations: false
+          script: echo "AVD snapshot created for the cache"
+
+      # Starts from the snapshot and does not save over it, so every run begins from the same state.
       # Appium finds the running emulator by its AVD name and reuses it.
       - name: Run the shard on an emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -74,7 +100,8 @@ jobs:
           arch: x86_64
           profile: pixel_7
           avd-name: ${{ env.ANDROID_AVD }}
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Kyiv
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Kyiv
           disable-animations: true
           script: bash scripts/wait-outside-db-reset.sh && npx wdio run wdio.conf.ts --shard ${{ matrix.shard }}/2
 
