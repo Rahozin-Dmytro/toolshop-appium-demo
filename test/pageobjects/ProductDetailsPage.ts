@@ -1,4 +1,5 @@
 import type { ChainablePromiseElement } from 'webdriverio';
+import { QuantityStepper } from '../components/QuantityStepper';
 import { byTestId } from '../helpers/selectors';
 
 /**
@@ -7,6 +8,9 @@ import { byTestId } from '../helpers/selectors';
  * the ids it shares with them (`product-title`, `product-price`, `add-to-cart-button`) are unique.
  */
 class ProductDetailsPage {
+  /** Starts at 1; `-` is disabled at 1 here (a cart line keeps it enabled). */
+  readonly quantity = new QuantityStepper();
+
   get closeButton(): ChainablePromiseElement {
     return $(byTestId('close-button'));
   }
@@ -25,6 +29,19 @@ class ProductDetailsPage {
 
   get addToCartButton(): ChainablePromiseElement {
     return $(byTestId('add-to-cart-button'));
+  }
+
+  /**
+   * Sets the quantity and taps Add to Cart. The app adds the product to the cart kept on the device (no request) and
+   * closes the modal, so this returns once the modal is gone.
+   */
+  async addToCart(quantity: number): Promise<void> {
+    await this.quantity.increaseTo(quantity);
+    await this.addToCartButton.click();
+    await this.closeButton.waitForDisplayed({
+      reverse: true,
+      timeoutMsg: 'Product details still open after tapping Add to Cart',
+    });
   }
 }
 

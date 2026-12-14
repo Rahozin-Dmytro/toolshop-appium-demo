@@ -26,5 +26,15 @@ export const env = {
   },
   android: {
     avd: required('ANDROID_AVD'),
+    /**
+     * adb of the Android SDK, for helpers that write app data on the emulator (`seedCart`). Read on first use, so
+     * commands that never touch a device (`npm run app:fetch`) do not need `ANDROID_HOME`.
+     */
+    get adb(): string {
+      const sdk = process.env.ANDROID_HOME;
+      if (!sdk)
+        throw new Error('Missing env variable ANDROID_HOME: set it to the Android SDK folder (see README).');
+      return resolve(sdk, 'platform-tools', 'adb');
+    },
   },
 } as const;
