@@ -6,13 +6,18 @@ import { env } from '../../config/env';
  * the public database is shared and wiped about once an hour, so ids and stock can change between runs.
  */
 export interface Product {
-  id: string;
+  id: number;
   name: string;
   price: number;
+  description: string;
+  stock: number;
+  category: { id: number; name: string };
+  brand: { id: number; name: string };
 }
 
 interface ProductPage {
   data: Product[];
+  last_page: number;
 }
 
 /** Account created through the API for one test. The password is generated, so it is not a secret worth hiding. */
@@ -99,6 +104,42 @@ export async function getFirstCatalogProduct(): Promise<Product> {
   const [first] = data;
   if (!first) throw new Error('API returned an empty catalog: the shared database may be resetting');
   return first;
+}
+
+/**
+ * Every product of the Products tab: all pages of `GET /products`, the list the app pages through (rentals are not in
+ * it). Tests derive expected search, filter and sort results from it locally, so they do not trust the endpoint the
+ * app itself calls (`/products/search` ignores filters and sort, TM-003).
+ */
+export async function getCatalog(): Promise<Product[]> {
+  const first = await getJson<ProductPage>('products?page=1');
+  const pageNumbers = Array.from({ length: first.last_page - 1 }, (_, index) => index + 2);
+  const rest = await Promise.all(pageNumbers.map((page) => getJson<ProductPage>(`products?page=${page}`)));
+  const products = [first, ...rest].flatMap((page) => page.data);
+  if (products.length === 0)
+    throw new Error('API returned an empty catalog: the shared database may be resetting');
+  return products;
+}
+
+/** Catalog products of one category, e.g. `Hammer`. Fails when there are none: the test would prove nothing. */
+export async function getProductsInCategory(categoryName: string): Promise<Product[]> {
+  const products = (await getCatalog()).filter((product) => product.category.name === categoryName);
+  if (products.length === 0) throw new Error(`API has no products in category "${categoryName}"`);
+  return products;
+}
+
+/** Catalog products of one brand, e.g. `Brand name 2`. Fails when there are none. */
+export async function getProductsOfBrand(brandName: string): Promise<Product[]> {
+  const products = (await getCatalog()).filter((product) => product.brand.name === brandName);
+  if (products.length === 0) throw new Error(`API has no products of brand "${brandName}"`);
+  return products;
+}
+
+/** A catalog product with `stock: 0` (in the seed: Long Nose Pliers). Fails when every product is in stock. */
+export async function getOutOfStockProduct(): Promise<Product> {
+  const product = (await getCatalog()).find((item) => item.stock === 0);
+  if (!product) throw new Error('API has no out-of-stock product: the case needs one');
+  return product;
 }
 
 /** Price as the app renders it: `$14.15`. */

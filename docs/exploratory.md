@@ -5,13 +5,14 @@ Durable record of the exploratory work that the tests and AI rules in this repo 
 
 ## 1. Sessions
 
-| Item     | Value                                                                                                                 |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| First    | 2026-12-12, ~23:00 UTC (2026-12-13 ~01:00 Kyiv): walkthrough of every screen, APK and backend check                   |
-| Second   | 2026-12-13, ~09:50–10:00 UTC (11:50–12:00 Kyiv): drawer, Sign In, greeting; `POST /users/register` and `/users/login` |
-| Third    | 2026-12-13, ~21:25–21:30 UTC (23:25–23:30 Kyiv): wrong password, Logout                                               |
-| Accounts | A new user registered through the API for each check; no shared or seeded accounts                                    |
-| Secrets  | No tokens or passwords recorded                                                                                       |
+| Item     | Value                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| First    | 2026-12-12, ~23:00 UTC (2026-12-13 ~01:00 Kyiv): walkthrough of every screen, APK and backend check                                 |
+| Second   | 2026-12-13, ~09:50–10:00 UTC (11:50–12:00 Kyiv): drawer, Sign In, greeting; `POST /users/register` and `/users/login`               |
+| Third    | 2026-12-13, ~21:25–21:30 UTC (23:25–23:30 Kyiv): wrong password, Logout                                                             |
+| Fourth   | 2026-12-13 ~23:38 – 2026-12-14 ~00:00 UTC (01:38–02:00 Kyiv): catalog — search, Filter & Sort, details; API v4; web bug cross-check |
+| Accounts | A new user registered through the API for each check; no shared or seeded accounts                                                  |
+| Secrets  | No tokens or passwords recorded                                                                                                     |
 
 ## 2. Environment and versions
 
@@ -70,7 +71,44 @@ React Native `testID` = Android `resource-id` **without** the package prefix, so
 | Favorite            | `favorite-button`                                | `Favorite this product`                  |
 
 `product-title`, `product-price` and the buttons repeat in every card: find the card by `View details for <name>`,
-then its children. `<n>` is a list position, not a product id.
+then its children. `<n>` is the API product id (v4 ids are integers: `product-item-9` is Thor Hammer), not a list
+position; cards stay in the order of the answer.
+
+| Element / state          | `resource-id`                  | Notes                                                                    |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------------ |
+| Clear search             | `clear-search-button`          | `content-desc="Clear search"`; only while the box has text               |
+| Nothing found            | `empty-product-list`           | text `No products found :(`                                              |
+| End of the list          | `end-of-product-list`          | footer after the last loaded card                                        |
+| Cards on screen          | `product-title` (one per card) | UiAutomator reports only the cards in the visible part of `product-list` |
+| Rental found by a search | –                              | card with `product-price` `$153.50 per hour` (TM-002)                    |
+
+### Filter & Sort (modal)
+
+No test ids except the close button. Each dropdown opens with a search box focused, so the keyboard comes up and the
+modal moves; while the keyboard is up, the first tap on an option only closes the keyboard.
+
+| Element                     | Locator                                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Close                       | `close-filter-sort` (`content-desc="Close filter and sort"`)                                                          |
+| Dropdowns                   | text `Select Sorting Option`, `Select Categories`, `Select Brands`; after a choice `… (1 selected)`                   |
+| Sort options                | `content-desc` = label: `Name (A-Z)`, `Name (Z-A)`, `Price (Low-High)`, `Price (High-Low)`                            |
+| Category options            | `Hammer`, `Hand Saw`, `Wrench`, `Screwdriver`, `Pliers`, `Grinder`, `Sander`, `Saw`, `Drill` (no parents, no `Other`) |
+| Brand options               | `Brand name 1`, `Brand name 2`                                                                                        |
+| Chosen option (open list)   | `content-desc` becomes `<label>, <check glyph>`                                                                       |
+| Submit (categories, brands) | `content-desc="Submit"`; sorting takes one option and closes by itself                                                |
+| Chosen values               | chips with the label as text and a remove button whose `content-desc` is an icon glyph (TM-005)                       |
+| Apply                       | `content-desc="APPLY"`                                                                                                |
+
+### Product details (modal)
+
+| Element      | `resource-id`                                    | Notes                                                                        |
+| ------------ | ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Close        | `close-button`                                   | `content-desc="Close product details"`                                       |
+| Title, price | `product-title`, `product-price`                 | same ids as the cards; the cards are not in the tree while the modal is open |
+| Image        | –                                                | `content-desc="<name> product image"`                                        |
+| Description  | `product-description`                            | the API `description` in full                                                |
+| Quantity     | `decrease-button`, `quantity`, `increase-button` |                                                                              |
+| Add to cart  | `add-to-cart-button`                             | `content-desc="Add to Cart"`; enabled even with `stock: 0` (TM-004)          |
 
 ### Drawer
 
@@ -95,6 +133,39 @@ An overlay `content-desc="Close drawer"` covers the screen while the drawer is o
 | Register link | `go-to-register` | `content-desc="Create an account"`                                       |
 
 The form moves up when the keyboard opens: element positions change between typing and tapping.
+
+### Catalog requests and API v4 facts
+
+| Action                       | Request the app sends (logcat `ReactNativeJS`)                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| Start                        | `GET /products?page=1`; scrolling loads `page=2`, `page=3` ahead of the end                    |
+| Search (Enter)               | `GET /products/search?q=<term>&page=1`, then `page=2` at once (also for 4 hits)                |
+| APPLY                        | `GET /products?by_category=<id,…>&by_brand=<id>&sort=price,asc&page=1` (keys only when chosen) |
+| Search with a filter or sort | `GET /products/search?q=<term>&by_brand=2&sort=price,asc&page=1`: the filters go along         |
+| APPLY during a search        | `GET /products/search?q=<term>&by_brand=<id>&page=1`; the old cards stay until the answer      |
+| Clear search                 | `GET /products?<active filters>&page=1`                                                        |
+| Open details                 | none: the details show the data of the list                                                    |
+
+- Catalog: 26 products on 3 pages of 9, ids 1–26, no rentals; rentals are ids 27–29 (Excavator, Bulldozer, Crane).
+  Prices and names are unique. Only `Long Nose Pliers` has `stock: 0`. Categories: parents Hand Tools, Power Tools,
+  Other; the modal lists only the sub-categories. Brands: `Brand name 1`, `Brand name 2` (Bolt Cutters and Slip Joint
+  Pliers).
+- v4 product fields: `stock` (a number, shown to guests), no `in_stock`, `co2_rating`, `is_eco_friendly` (those are
+  v5). The app bundle has the texts `Out of stock` and `Out of Stock`, so its out-of-stock state exists but does not
+  react to v4 data (TM-004).
+- `GET /products/search` matches the beginning of words of the name, case ignored (`plier` → 4, `hammer` → 6 without
+  Sledgehammer); several words are OR'ed (`Thor Hammer` → 6, the exact name first); spaces are trimmed; `%` and `_` are
+  plain characters. It returns rentals (`crane`, `bull`; TM-002) and ignores `by_brand`, `by_category` and `sort`
+  (TM-003). Its items have no `brand` and `category`.
+- The Products tab shows no result count, no caption and no sign that a filter or sort is applied (only the modal shows
+  it). The list keeps its scroll position across a search.
+- The UI tree holds only the cards on screen: 3 whole cards and the top of the 4th (cards are 464 px high on the
+  1080×2400 AVD). `allowInvisibleElements` adds none: React Native drops the cards off screen. A scroll gesture up at
+  the top of the list sends no request (no pull-to-refresh; logcat, 2026-12-14 08:24 UTC).
+- List states: a search keeps the old cards until the answer; APPLY empties the list and shows `No products found :(`
+  while loading (TM-006). A tap on the search box of a list that fits on one screen loads the next page and closes the
+  keyboard (TM-008).
+- `GET /products?sort=name,asc`, pages 1–3: 26 different ids (no product twice, unlike web TS-067).
 
 ## 5. Launch and timing
 
@@ -148,11 +219,22 @@ for tests, so this is harmless; before exploring the app by hand, turn the anima
 Severity: **High** — security or data loss; **Medium** — wrong behaviour a user can hit; **Low** — wrong status or
 message with no further harm, cosmetic.
 
-| ID     | Area    | Steps                                                                            | Expected                                                                           | Actual                                                                                                                 | Severity |
-| ------ | ------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------- |
-| TM-001 | Sign In | Guest; a registered user; drawer → Sign In, correct email, wrong password, Login | The form stays open with `Invalid email or password` (as the web app, web AUTH-06) | The form stays open (correct), the error reads `Unauthorized`: the raw `error` field of `401 {"error":"Unauthorized"}` | Low      |
+| ID     | Area                       | Steps                                                                                                                                     | Expected                                                                                                                                                 | Actual                                                                                                                                                                                                             | Severity |
+| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| TM-001 | Sign In                    | Guest; a registered user; drawer → Sign In, correct email, wrong password, Login                                                          | The form stays open with `Invalid email or password` (as the web app, web AUTH-06)                                                                       | The form stays open (correct), the error reads `Unauthorized`: the raw `error` field of `401 {"error":"Unauthorized"}`                                                                                             | Low      |
+| TM-002 | Search                     | Clean app; Products tab, search `crane` (or `bull`)                                                                                       | `No products found :(`: rentals are listed in the Rentals tab, the Products list has none (web CAT-39)                                                   | A `Crane` card, `$153.50 per hour`, with quantity and Add to Cart; `GET /products/search?q=crane` returns the rental. Same as web TS-066                                                                           | Low      |
+| TM-003 | Search with filter or sort | Filter by brand `Brand name 1` (APPLY), search `pliers` (or search first, then APPLY the brand); sort `Price (Low-High)`, search `hammer` | Only that brand's pliers (Combination Pliers, Long Nose Pliers, Pliers); the hammers cheapest first: the app sends `by_brand` and `sort` with the search | Also Slip Joint Pliers (`Brand name 2`); hammers in search order. `GET /products/search` ignores `by_brand`, `by_category` and `sort` (`GET /products?q=pliers&by_brand=1` gives the 3). Same effect as web TS-050 | Medium   |
+| TM-004 | Product details            | Clean app; open `Long Nose Pliers` (`stock: 0` in the API), tap Add to Cart                                                               | `Out of stock`, Add to Cart disabled (as the web app)                                                                                                    | No stock state, Add to Cart enabled, the cart badge shows 1. The bundle has the `Out of stock` texts: the app likely reads v5 `in_stock`, which v4 does not send. Web TS-009 is the API side                       | Medium   |
+| TM-005 | Filter & Sort (a11y)       | Choose a sort and a category; read the view tree                                                                                          | Chip remove buttons and chosen options have labels (`Remove Hammer`, a selected state)                                                                   | A remove button's `content-desc` is only an icon glyph; a chosen option is `Hammer, <icon glyph>`. Like web TS-057                                                                                                 | Low      |
+| TM-006 | Filter & Sort              | Choose category `Hammer`, APPLY                                                                                                           | A loading state until the answer, then the hammers                                                                                                       | For 0.2–1.2 s the list shows `No products found :(`, then the hammers (2 of 2 traced runs); a search keeps the old cards instead                                                                                   | Low      |
+| TM-007 | Filter & Sort              | Open Filter and sort, tap `Select Brands`                                                                                                 | The search box of the brand list reads `Search Brands...`                                                                                                | It reads `Search Categories...` (2 of 2 checks)                                                                                                                                                                    | Low      |
+| TM-008 | Search                     | Filter by brand `Brand name 2` (2 cards), tap the search box                                                                              | The keyboard opens and stays; the user types the term                                                                                                    | The keyboard opens and closes within 0.3 s: the smaller list reaches its end, the app loads `page=2` and hides the keyboard (logcat `onRequestHide … HIDE_SOFT_INPUT`); a second tap works. 3 of 4 runs            | Medium   |
 
-Covered by: TM-001 — AUTH-03 in `test/specs/auth/login.e2e.ts` (`it.skip`).
+Covered by: TM-001 — AUTH-03 in `test/specs/auth/login.e2e.ts` (`it.skip`); TM-002 — CAT-07 and TM-003 — CAT-08 in
+`test/specs/catalog/search.e2e.ts`, TM-004 — CAT-27 in `test/specs/catalog/product-details.e2e.ts` (`it.skip`). TM-005
+– TM-008 have no test: an accessibility label has no user-visible behaviour to assert, the empty-state flash lasts
+under a second (a test would race it), a placeholder is cosmetic, and whether the keyboard closes depends on when
+`page=2` is requested (CAT-08 filters to a longer list to stay clear of it).
 
 ### To re-check before registering
 
@@ -163,4 +245,26 @@ Seen once in the first walkthrough; steps and results not re-verified yet, so th
 - An expired session shows the raw `Unauthorized` with no way back to Sign In.
 - Payment: switching to Credit Card keeps the bank fields; `/payment/check` accepts empty details.
 - Invoice dates are shown in UTC without a time zone.
-- The favorite state is not exposed to accessibility; the filter chip remove button has no label.
+- The favorite state is not exposed to accessibility.
+- After Back out of the app and opening it again, the search box still shows the last term (`xyz123`) while the list
+  shows the whole catalog (2026-12-14, once).
+
+### Web bugs checked on mobile (2026-12-14)
+
+The catalog bugs of the [web registry](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo/blob/main/docs/exploratory.md)
+checked against the app and API v4 (the web runs v5):
+
+| Web                           | Web bug                                                                      | Mobile                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| TS-066                        | A search lists rentals                                                       | Reproduced in the app and API → TM-002                                                                |
+| TS-050                        | The sort shows as chosen, but the search request drops it                    | Same effect, other cause: the app sends sort and filters, `/products/search` ignores them → TM-003    |
+| TS-009                        | The cart API accepts an out-of-stock product (the web UI disables it)        | The app does not disable it → TM-004; the cart API side goes with the cart branch                     |
+| TS-057                        | Catalog accessibility                                                        | Chip remove buttons and chosen options without labels → TM-005                                        |
+| TS-006                        | Unknown sort column → 500                                                    | Reproduced in v4 (`sort=foo,asc` → 500); the app sends only its 4 sorts: API only, no TM              |
+| TS-061                        | `sort=stock,asc` leaks the stock order                                       | Reproduced in v4 (Long Nose Pliers first); v4 also returns `stock` itself: API only, no TM            |
+| TS-064                        | `page=abc` silently gives page 1                                             | Reproduced in v4; API only, no TM                                                                     |
+| TS-048, TS-056, TS-059        | Full names not found; spaces not trimmed; `%` and `_` as wildcards           | Not reproduced in v4 (`Claw Hammer with Shock Reduction Grip` found first, `  pliers  ` → 4, `%` → 0) |
+| TS-067                        | A product twice across sorted pages                                          | Not seen in v4 (`sort=name,asc`, 26 different ids); the app's paging is CAT-16 (later)                |
+| TS-049                        | A term under 3 characters does nothing                                       | Not checked in the app yet (CAT-10, later); v4 answers `a` with 18 products                           |
+| TS-047                        | After a search, sort and filters query `/products` with `q` (other matching) | Not checked yet: the app was seen only filtering before a search                                      |
+| TS-051–TS-055, TS-058, TS-065 | Pagination, price slider, eco filter, category pages, grid state             | No such UI in the app                                                                                 |
