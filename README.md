@@ -11,7 +11,8 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 
 [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
-- 5 tests in 3 files: sign-in, sign-out and the catalog; 1 verified app bug, kept as a test.
+- 21 tests in 6 files: sign-in, sign-out, the catalog, search, filter and sort, product details; 8 verified app bugs,
+  4 of them kept as tests.
 - **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
   Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
   is fixed. The bug id is in its title.
@@ -23,6 +24,8 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 
 - [`test/specs/auth/login.e2e.ts`](test/specs/auth/login.e2e.ts) — sign-in through the drawer with a user created via
   the API; a wrong password; the known bug TM-001 in `it.skip`.
+- [`test/specs/catalog/filter-sort.e2e.ts`](test/specs/catalog/filter-sort.e2e.ts) — sort and filters checked against
+  the whole API catalog, not against the endpoint the app calls (which ignores filters during a search, TM-003).
 - [`test/helpers/session.ts`](test/helpers/session.ts) — a clean app for every test, and the launch race it avoids
   ([investigation](docs/exploratory.md#launch-race-investigated-2026-12-14)).
 - [`docs/test-cases.md`](docs/test-cases.md) — test design: a requirement per case, traced to tests by id.
@@ -34,9 +37,16 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 The full registry with steps and expected results: [`docs/exploratory.md` §6](docs/exploratory.md#6-bug-registry).
 Findings of the first walkthrough get an id only after they are re-checked.
 
-| ID     | Area    | What happens                                                                         |
-| ------ | ------- | ------------------------------------------------------------------------------------ |
-| TM-001 | Sign In | A wrong password shows the raw API status `Unauthorized` instead of a readable error |
+| ID     | Area            | What happens                                                                         |
+| ------ | --------------- | ------------------------------------------------------------------------------------ |
+| TM-001 | Sign In         | A wrong password shows the raw API status `Unauthorized` instead of a readable error |
+| TM-002 | Search          | A search in the Products tab lists rentals (`crane`)                                 |
+| TM-003 | Search          | A search ignores the chosen brand, category and sort                                 |
+| TM-004 | Product details | A product with no stock can be added to the cart; no out-of-stock state              |
+| TM-005 | Filter & Sort   | Chip remove buttons and chosen options have no accessibility labels                  |
+| TM-006 | Filter & Sort   | `No products found :(` flashes while the filtered list loads                         |
+| TM-007 | Filter & Sort   | The brand list's search box reads `Search Categories...`                             |
+| TM-008 | Search          | On a short filtered list the keyboard of the search box closes right after it opens  |
 
 ## Quick start
 

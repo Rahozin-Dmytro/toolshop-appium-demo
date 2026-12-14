@@ -29,6 +29,7 @@ scripts/fetch-app.ts     downloads the APK to apps/ (git-ignored) and refuses a 
 test/pageobjects/        one Page Object per screen: element getters + action methods, no assertions
 test/components/         reusable UI parts (header, drawer) composed into screens
 test/helpers/            selectors, app state (launchCleanApp), API helpers for setup and expected data
+test/matchers/           custom expect matchers (toListProducts: a list longer than a screen); a spec imports the file
 test/specs/<feature>/    *.e2e.ts specs
 docs/test-cases.md       test design: case id, requirement, status, test title (every test calls testCase(id))
 docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug registry (TM-xxx)

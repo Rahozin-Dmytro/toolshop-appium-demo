@@ -11,6 +11,14 @@ export function byA11y(label: string): string {
   return `~${label}`;
 }
 
+/**
+ * Content-desc inside a scrollable list (by its testID), scrolled into view by UiAutomator itself (`UiScrollable`):
+ * for list items below the fold, without swipes and fixed pauses in the test code.
+ */
+export function byA11yInList(listTestId: string, label: string): string {
+  return `android=new UiScrollable(new UiSelector().resourceId(${JSON.stringify(listTestId)})).scrollIntoView(new UiSelector().description(${JSON.stringify(label)}))`;
+}
+
 /** Visible text, exact match. Last resort for native widgets without testID or label (dialogs, pickers). */
 export function byText(text: string): string {
   return `android=new UiSelector().text(${JSON.stringify(text)})`;
