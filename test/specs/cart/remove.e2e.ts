@@ -1,4 +1,5 @@
 import { expect } from '@wdio/globals';
+import { header } from '../../components/Header';
 import { formatTotal, getFirstTwoCatalogProducts, type Product } from '../../helpers/api';
 import { step, testCase } from '../../helpers/report';
 import { launchCleanApp, seedCart } from '../../helpers/session';
@@ -62,7 +63,7 @@ describe('Cart: removing items', () => {
     await step('Back on the Products tab the cart button has no badge', async () => {
       await cartPage.close();
       await expect(productsPage.productTitle(first.name)).toBeDisplayed();
-      await expect(cartPage.header.cartQuantity).not.toBeDisplayed();
+      await expect(header.cartQuantity).not.toBeDisplayed();
     });
   });
 });

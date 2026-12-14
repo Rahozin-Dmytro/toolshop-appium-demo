@@ -19,7 +19,7 @@ class PaymentPage {
     return $(byTestId('payment-method-picker'));
   }
 
-  /** The chosen method as the picker shows it. */
+  /** The chosen method as the picker shows it: a native Spinner, so its id is Android's own, not an RN test id. */
   get chosenMethod(): ChainablePromiseElement {
     return this.methodPicker.$(byTestId('android:id/text1'));
   }

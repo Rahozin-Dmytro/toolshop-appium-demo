@@ -5,7 +5,7 @@ description: Use when a WebdriverIO test is flaky, fails only sometimes, only in
 
 # Stabilize a flaky WebdriverIO test
 
-Never "fix" by adding `browser.pause`, raising `waitforTimeout`, adding retries, or clicking via JS. Find the cause.
+Never "fix" by adding `browser.pause`, raising `waitforTimeout`, adding retries, or tapping by screen coordinates instead of the element. Find the cause.
 Never weaken or remove an assertion to make the test pass. If the expected result itself is wrong, stop and ask the user.
 
 1. **Reproduce:** `npm run test:spec -- <file> --repeat 10` (WDIO `--repeat` runs the spec N times). Then run the full suite: passing alone but failing together → shared state.

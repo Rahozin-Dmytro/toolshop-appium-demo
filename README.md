@@ -6,13 +6,13 @@ Mobile UI tests for the **Toolshop** Android app — the React Native demo app b
 [Testsmith](https://practicesoftwaretesting.com) — written with Appium 3 (UiAutomator2) + WebdriverIO 9 + Mocha +
 TypeScript + Allure, and run on an Android emulator against the app's public API v4.
 
-Companion of [toolshop-playwright-demo](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo) (web UI + API of the
+Companion to [toolshop-playwright-demo](https://github.com/Rahozin-Dmytro/toolshop-playwright-demo) (web UI + API of the
 same product): the same test design, bug registry and AI layer, applied to a native app.
 
 [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
-- 38 tests in 10 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart, the
-  checkout; 15 verified app bugs, 8 of them kept as tests.
+- 42 tests in 12 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart, the
+  checkout, invoices and favorites; 19 verified bugs (17 in the app, 2 in API v4), 9 of them kept as tests.
 - **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
   Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
   is fixed. The bug id is in its title.
@@ -37,23 +37,27 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 The full registry with steps and expected results: [`docs/exploratory.md` §6](docs/exploratory.md#6-bug-registry).
 Findings of the first walkthrough get an id only after they are re-checked.
 
-| ID     | Area            | What happens                                                                         |
-| ------ | --------------- | ------------------------------------------------------------------------------------ |
-| TM-001 | Sign In         | A wrong password shows the raw API status `Unauthorized` instead of a readable error |
-| TM-002 | Search          | A search in the Products tab lists rentals (`crane`)                                 |
-| TM-003 | Search          | A search ignores the chosen brand, category and sort                                 |
-| TM-004 | Product details | A product with no stock can be added to the cart; no out-of-stock state              |
-| TM-005 | Filter & Sort   | Chip remove buttons and chosen options have no accessibility labels                  |
-| TM-006 | Filter & Sort   | `No products found :(` flashes while the filtered list loads                         |
-| TM-007 | Filter & Sort   | The brand list's search box reads `Search Categories...`                             |
-| TM-008 | Search          | On a short filtered list the keyboard of the search box closes right after it opens  |
-| TM-009 | Cart            | The quantity of a cart line has no upper limit (the web app stops at 99)             |
-| TM-010 | Cart and logout | Logout keeps the cart, and the next user who signs in on the device gets it          |
-| TM-011 | Payment         | Empty payment details pass the check, and the order goes through                     |
-| TM-012 | Payment         | After a successful check, other details can be confirmed without a new check         |
-| TM-013 | Payment         | Every payment method asks for a bank account name and number                         |
-| TM-014 | API v4 / orders | The API stores the total and prices the client sends (an order for $0.01)            |
-| TM-015 | API v4 / orders | The API takes the order's owner from the request body: orders for other users        |
+| ID     | Area            | What happens                                                                             |
+| ------ | --------------- | ---------------------------------------------------------------------------------------- |
+| TM-001 | Sign In         | A wrong password shows the raw API status `Unauthorized` instead of a readable error     |
+| TM-002 | Search          | A search in the Products tab lists rentals (`crane`)                                     |
+| TM-003 | Search          | A search ignores the chosen brand, category and sort                                     |
+| TM-004 | Product details | A product with no stock can be added to the cart; no out-of-stock state                  |
+| TM-005 | Filter & Sort   | Chip remove buttons and chosen options have no accessibility labels                      |
+| TM-006 | Filter & Sort   | `No products found :(` flashes while the filtered list loads                             |
+| TM-007 | Filter & Sort   | The brand list's search box reads `Search Categories...`                                 |
+| TM-008 | Search          | On a short filtered list the keyboard of the search box closes right after it opens      |
+| TM-009 | Cart            | The quantity of a cart line has no upper limit (the web app stops at 99)                 |
+| TM-010 | Cart and logout | Logout keeps the cart, and the next user who signs in on the device gets it              |
+| TM-011 | Payment         | Empty payment details pass the check, and the order goes through                         |
+| TM-012 | Payment         | After a successful check, other details can be confirmed without a new check             |
+| TM-013 | Payment         | Every payment method asks for a bank account name and number                             |
+| TM-014 | API v4 / orders | The API stores the total and prices the client sends (an order for $0.01)                |
+| TM-015 | API v4 / orders | The API takes the order's owner from the request body: orders for other users            |
+| TM-016 | Invoices        | Order times are the server's UTC shown as local time, without a zone                     |
+| TM-017 | Invoice details | The card or account number of an order is shown in full                                  |
+| TM-018 | Products        | The heart of a card does not tell assistive technology whether the product is a favorite |
+| TM-019 | Favorites       | Without network a tap on the heart does nothing and says nothing                         |
 
 ## Quick start
 
@@ -61,7 +65,8 @@ Requirements:
 
 - Node.js `22.24.0` (see `.nvmrc`; WebdriverIO 9.33 needs `>=22.23.4`, the project pins the 22.x line)
 - JDK 17+ with `JAVA_HOME` set, Android SDK with `ANDROID_HOME` set (`platform-tools`, `emulator`, `cmdline-tools`)
-- An Android emulator (arm64 on Apple Silicon):
+- An Android emulator with a Google APIs image (arm64 on Apple Silicon; on x86_64 use `x86_64` in both lines and set
+  `ANDROID_AVD` in `.env` to your AVD name):
 
 ```bash
 sdkmanager "system-images;android-34;google_apis;arm64-v8a"
@@ -83,6 +88,33 @@ Appium service starts Appium; Appium boots the AVD named in `ANDROID_AVD` (or re
 Commands: `npm test` · `npm run test:smoke` · `npm run test:spec -- <file>` · `npm run test:new -- <file>` (the same
 spec 3 times) · `npm run check` · `npm run report` (Allure).
 
+## Repository layout
+
+```
+config/env.ts          the only source of env values; fails fast when one is missing
+wdio.conf.ts           capabilities, Appium service, timeouts, reporters, screenshot on failure
+scripts/fetch-app.ts   downloads the APK and refuses a wrong SHA-256
+test/pageobjects/      one page object per screen: elements and actions, no assertions
+test/components/       shared UI parts: header, drawer, quantity stepper, swipe-to-remove row
+test/helpers/          selectors, app state (clean launch, seeded cart, sign-in), API helpers, device time
+test/matchers/         custom matcher for lists longer than a screen
+test/specs/<feature>/  the specs: auth, catalog, cart, checkout, account
+docs/                  test design (test-cases.md), exploratory notes and bug registry (exploratory.md)
+.claude/               AI layer: rules, skills, reviewer subagent, hooks
+```
+
+## Troubleshooting
+
+- `401 Unauthorized` for a user created minutes ago: the shared database was wiped (right after the hour starts).
+  Run again after about :10.
+- `seedCart` fails or the cart badge never shows: the emulator image has no `su`. Use a Google APIs image, not Google
+  Play.
+- No app window after launch, `root AccessibilityNodeInfo` timeouts: see the
+  [launch race](docs/exploratory.md#launch-race-investigated-2026-12-14).
+- Animations stay off after a run (the driver leaves `animator_duration_scale` at 0):
+  `adb shell settings delete global animator_duration_scale`.
+- ACC-02 needs a device time zone other than UTC; an emulator takes `-timezone Europe/Kyiv`.
+
 ## Test data and the shared backend
 
 The app talks to the public API v4, hardcoded in the APK. Its database is shared with everyone and wiped about once an
@@ -90,13 +122,16 @@ hour, so every test that needs an account registers a fresh `@example.com` user 
 and prices are read from the API, never hardcoded. Every test starts from a clean app (`mobile: clearApp`), because the
 cart and the session live on the device. The app has no screen deep links, so a signed-in state is reached through
 the UI on top of the API-created user. API v4 has no cart, so a cart is written straight into the app's storage
-(`seedCart`); that needs `su`, which the Google APIs emulator image below has (a Google Play image does not).
+(`seedCart`); that needs `su`, which the Google APIs emulator image above has (a Google Play image does not).
 
 ## CI
 
 [`check.yml`](.github/workflows/check.yml) runs lint, type and format checks, and
 [`secret-scan.yml`](.github/workflows/secret-scan.yml) runs gitleaks over the whole git history, for every pull request
 into `main` and again on `main` after the merge. Running the tests on an emulator in CI is the next step.
+
+Last full local run: 2026-12-14, 33 passed and 9 skipped (known bugs) in 10 minutes, on the Android 14 arm64
+emulator described above.
 
 ## How I built it
 
