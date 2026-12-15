@@ -55,7 +55,8 @@ docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug 
 
 ## Shared public backend
 
-The API v4 database is shared with everyone and wiped about once an hour (seen right after the hour starts).
+The API v4 database is shared with everyone: its users are wiped every hour at about :02 UTC, and the API has short
+outages at other minutes too (docs/exploratory.md §3).
 Read expected data (names, prices) from the API and assert only your own data. A test that needs an account creates
 a fresh user via `createUser()` in `test/helpers/api.ts`.
 A sudden 401 for a user created minutes ago means the database was reset: report it, do not retry it away.

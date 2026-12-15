@@ -44,10 +44,15 @@ Durable record of the exploratory work that the tests and AI rules in this repo 
   (version 0), the token being the JWT of `POST /users/login` and `user` the profile of `GET /users/me`. A session
   written there makes the app greet the user, but its requests get 401 although the token is valid (`GET /users/me`
   with it: 200; 2026-12-14), so tests sign in through the UI. After a real sign-in and a restart the requests work.
-- **Shared database:** wiped about once an hour, right after the hour starts (seen 23:02–23:10 and 23:53–00:10 UTC on
-  2026-12-12/13). A 401 for a user created minutes ago means a reset, not a test bug. During a reset the Sign In form
-  can also answer `Login failed: invalid response from server` (2026-12-14 ~12:09 UTC; the same login worked a minute
-  later).
+- **Shared database:** the users are wiped every hour at about :02 UTC. Measured 2026-12-14/15 by signing in a probe
+  user every 30 s: it worked at 23:01:23 and got 401 at 23:02:28, worked at 00:01:48 and got 401 at 00:02:18. After the
+  wipe the API can be down for a while: connection errors, then `HTTP 500`, at 00:08:16–00:09:40, back at 00:09:40.
+  Short outages come at other minutes too: connection errors at 22:54:58 and 23:00:32 (one probe each), and an empty
+  catalog (200 with no products) at 22:14:39 that failed CAT-06 in CI. A 401 for a user created minutes ago means a
+  wipe, not a test bug. During a wipe the Sign In form can also answer `Login failed: invalid response from server`
+  (2026-12-14 ~12:09 UTC; the same login worked a minute later). CI starts its shards only between :10 and :45
+  (`scripts/wait-outside-db-reset.sh`); the outages at other minutes cannot be avoided, and the Allure report groups
+  such failures under the category `Shared API down or reset` (`allurerc.mjs`).
 
 ## 4. Locator map
 
