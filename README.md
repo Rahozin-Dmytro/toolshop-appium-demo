@@ -3,6 +3,9 @@
 [![E2E](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml)
 [![Check](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml)
 
+A red E2E badge is usually the shared public API being reset or down, not the app: the
+[report](https://rahozin-dmytro.github.io/toolshop-appium-demo/) groups such failures under "Shared API down or reset".
+
 Mobile UI tests for the **Toolshop** Android app — the React Native demo app by
 [Testsmith](https://practicesoftwaretesting.com) — written with Appium 3 (UiAutomator2) + WebdriverIO 9 + Mocha +
 TypeScript + Allure, and run on an Android emulator against the app's public API v4.

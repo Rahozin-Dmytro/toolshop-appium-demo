@@ -149,13 +149,20 @@ jobs:
           path: allure-results
           merge-multiple: true
 
-      # The history of the earlier runs comes with the last published report; the first run starts without it.
+      # The history of the earlier runs comes with the last published report. Only a 404 means "no history yet" (the
+      # first run); any other answer fails the job, so a Pages outage cannot silently replace the history with one run.
       - name: Take the run history from the published report
         run: |
           mkdir -p allure-history
-          curl --fail --silent --show-error --location --output allure-history/history.jsonl \
-            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.jsonl" \
-            || echo "No published history yet: the report starts a new one"
+          status=$(curl --silent --location --output allure-history/history.jsonl --write-out '%{http_code}' \
+            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.jsonl") || status=curl-error
+          if [ "$status" = 404 ]; then
+            rm -f allure-history/history.jsonl
+            echo "No published history yet: the report starts a new one"
+          elif [ "$status" != 200 ]; then
+            echo "::error::Could not take the run history: ${status}"
+            exit 1
+          fi
 
       # allurerc.mjs: one self-contained index.html, so the downloaded artifact opens from disk too; the run is appended
       # to allure-history/history.jsonl.
