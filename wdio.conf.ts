@@ -61,8 +61,9 @@ export const config: WebdriverIO.Config = {
 
   afterTest: async function (_test, _context, { passed }) {
     if (passed) return;
-    await browser.takeScreenshot();
-    // The device log shows what a screenshot cannot: the app's requests, its process killed or restarted, a crash.
+    // The device log first: it shows what a screenshot cannot (the app's requests, its process killed or restarted, a
+    // crash), and it is read through adb, so it is there even when the session died and the screenshot fails.
     await allureReporter.addAttachment('logcat', await recentDeviceLog(), 'text/plain');
+    await browser.takeScreenshot();
   },
 };

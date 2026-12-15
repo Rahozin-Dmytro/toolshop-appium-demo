@@ -107,13 +107,21 @@ export async function seedCart(lines: CartLine[]): Promise<void> {
 }
 
 /**
+ * Opens Sign In from the drawer and submits the form. Returns at once: the outcome (signed in, or an error under the
+ * form) is for the caller to wait for or check.
+ */
+export async function submitSignIn(email: string, password: string): Promise<void> {
+  await header.openDrawer();
+  await drawer.openSignIn();
+  await signInPage.login(email, password);
+}
+
+/**
  * Signs in through the UI: the app has no screen deep links and keeps its token on the device,
  * so an API-created user still has to log in through the drawer. Ends back on the Products tab.
  */
 export async function loginViaUi(user: TestUser): Promise<void> {
-  await header.openDrawer();
-  await drawer.openSignIn();
-  await signInPage.login(user.email, user.password);
+  await submitSignIn(user.email, user.password);
   await signInPage.loginButton.waitForDisplayed({
     reverse: true,
     timeoutMsg: `Sign In screen still open for ${user.email} after tapping Login: check the text of "error" on the screenshot; Unauthorized right after user creation may mean the shared database was reset`,

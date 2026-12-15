@@ -134,6 +134,13 @@ export async function getInvoices(user: TestUser): Promise<Invoice[]> {
   return data;
 }
 
+/** The payment the tests enter or send: a bank transfer with synthetic account details. */
+export const bankTransfer = {
+  method: 'Bank Transfer',
+  accountName: 'Auto Tester',
+  accountNumber: '123456789',
+} as const;
+
 /** One of the user's orders, by its number. Fails when the user has no such order. */
 export async function getInvoice(user: TestUser, invoiceNumber: string): Promise<Invoice> {
   const invoice = (await getInvoices(user)).find((item) => item.invoice_number === invoiceNumber);
@@ -160,9 +167,9 @@ export async function placeOrder(
       billing_state: user.address.state,
       billing_country: user.address.country,
       billing_postcode: user.address.postcode,
-      payment_method: 'Bank Transfer',
-      payment_account_name: 'Auto Tester',
-      payment_account_number: '123456789',
+      payment_method: bankTransfer.method,
+      payment_account_name: bankTransfer.accountName,
+      payment_account_number: bankTransfer.accountNumber,
       total: totalCents(lines) / 100,
       invoicelines: lines.map(({ product, quantity }) => ({
         product_id: product.id,
@@ -185,16 +192,23 @@ export async function getFavorites(user: TestUser): Promise<Favorite[]> {
   return getJson<Favorite[]>('favorites', await getAuthToken(user));
 }
 
+/** A token lives 300 s; one older than this is not reused, so a request never goes out with an expiring token. */
+const TOKEN_REUSE_MS = 240_000;
+const tokens = new WeakMap<TestUser, { token: string; issuedAt: number }>();
+
 /**
- * Bearer token for requests on behalf of the user (orders, favorites). It lives 5 minutes.
+ * Bearer token for requests on behalf of the user (orders, favorites): one sign-in per user, reused for 4 minutes.
  * A 401 for a user created minutes ago means the shared database was reset: report it, do not retry.
  */
 async function getAuthToken(user: TestUser): Promise<string> {
+  const cached = tokens.get(user);
+  if (cached && Date.now() - cached.issuedAt < TOKEN_REUSE_MS) return cached.token;
   const { access_token } = await postJson<LoginResponse>(
     'users/login',
     { email: user.email, password: user.password },
     200,
   );
+  tokens.set(user, { token: access_token, issuedAt: Date.now() });
   return access_token;
 }
 

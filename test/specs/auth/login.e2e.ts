@@ -3,7 +3,7 @@ import { drawer } from '../../components/Drawer';
 import { header } from '../../components/Header';
 import { createUser } from '../../helpers/api';
 import { knownBug, step, testCase } from '../../helpers/report';
-import { launchCleanApp, loginViaUi } from '../../helpers/session';
+import { launchCleanApp, loginViaUi, submitSignIn } from '../../helpers/session';
 import { signInPage } from '../../pageobjects/SignInPage';
 
 describe('Login', () => {
@@ -30,9 +30,7 @@ describe('Login', () => {
     const user = await createUser();
 
     await step('Sign in with a wrong password', async () => {
-      await header.openDrawer();
-      await drawer.openSignIn();
-      await signInPage.login(user.email, `${user.password}-wrong`);
+      await submitSignIn(user.email, `${user.password}-wrong`);
     });
 
     await step('Error is shown under the form', async () => {
@@ -55,9 +53,7 @@ describe('Login', () => {
     const user = await createUser();
 
     await step('Sign in with a wrong password', async () => {
-      await header.openDrawer();
-      await drawer.openSignIn();
-      await signInPage.login(user.email, `${user.password}-wrong`);
+      await submitSignIn(user.email, `${user.password}-wrong`);
     });
 
     await step('Error says the email or password is invalid', async () => {

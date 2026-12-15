@@ -45,6 +45,7 @@ describe('Invoices', () => {
     });
   });
 
+  // TM-016 (docs/exploratory.md §6): the app shows the API's UTC time as local time, without a zone.
   it.skip('should show the order time in the device time zone when the user opens Invoices [TM-016] @regression', async () => {
     await testCase('ACC-02');
     await knownBug('TM-016');

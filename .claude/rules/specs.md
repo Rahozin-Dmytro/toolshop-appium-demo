@@ -28,15 +28,21 @@ paths:
   For `it.skip` bug specs also check the other side: a correct fix must turn them green.
   A spec that was never seen red is unproven.
 
+Bad:
+
 ```ts
-// BAD                                         // GOOD
 await browser.pause(2000);
-await expect(cartPage.items).toBeElementsArrayOfSize(1);
 expect(await btn.isDisplayed()).toBe(true);
-await expect(btn).toBeDisplayed();
 await $('//android.view.ViewGroup[3]').click();
-await $(byTestId('proceed-button')).click();
 const text = await el.getText();
-await expect(el).toHaveText('Products');
 expect(text).toBe('Products');
+```
+
+Good, in the same order:
+
+```ts
+await expect(cartPage.items).toBeElementsArrayOfSize(1);
+await expect(btn).toBeDisplayed();
+await $(byTestId('proceed-button')).click();
+await expect(el).toHaveText('Products');
 ```

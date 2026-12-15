@@ -1,6 +1,7 @@
 import { expect } from '@wdio/globals';
 import { header } from '../../components/Header';
 import {
+  bankTransfer,
   createUser,
   getFirstCatalogProduct,
   getInvoices,
@@ -12,15 +13,9 @@ import { knownBug, step, testCase } from '../../helpers/report';
 import { loginViaUi, seedCart } from '../../helpers/session';
 import { addressPage } from '../../pageobjects/AddressPage';
 import { cartPage } from '../../pageobjects/CartPage';
-import { type Payment, paymentPage } from '../../pageobjects/PaymentPage';
+import { paymentPage } from '../../pageobjects/PaymentPage';
 import { productsPage } from '../../pageobjects/ProductsPage';
 import { signInPage } from '../../pageobjects/SignInPage';
-
-const bankTransfer: Payment = {
-  method: 'Bank Transfer',
-  accountName: 'Auto Tester',
-  accountNumber: '123456789',
-};
 
 describe('Checkout', () => {
   let product: Product;
