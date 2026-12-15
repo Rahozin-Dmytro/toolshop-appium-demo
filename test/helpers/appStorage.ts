@@ -9,7 +9,7 @@ const STORAGE_DB = `/data/data/${env.app.package}/databases/RKStorage`;
 const STORAGE_TABLE = 'catalystLocalStorage';
 
 /** Serial of the session's device (`emulator-5554`), so adb talks to the device the test drives. */
-function deviceSerial(): string {
+export function deviceSerial(): string {
   const { deviceUDID } = driver.capabilities as { deviceUDID?: unknown };
   if (typeof deviceUDID !== 'string') {
     throw new Error('The Appium session did not report deviceUDID: adb cannot tell which device to use');

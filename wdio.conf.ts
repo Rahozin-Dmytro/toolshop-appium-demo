@@ -1,5 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
+import allureReporter from '@wdio/allure-reporter';
 import { env } from './config/env';
+import { recentDeviceLog } from './test/helpers/deviceLog';
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
@@ -58,6 +60,9 @@ export const config: WebdriverIO.Config = {
   },
 
   afterTest: async function (_test, _context, { passed }) {
-    if (!passed) await browser.takeScreenshot();
+    if (passed) return;
+    await browser.takeScreenshot();
+    // The device log shows what a screenshot cannot: the app's requests, its process killed or restarted, a crash.
+    await allureReporter.addAttachment('logcat', await recentDeviceLog(), 'text/plain');
   },
 };
