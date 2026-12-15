@@ -31,6 +31,7 @@ test/components/         reusable UI parts (header, drawer) composed into screen
 test/helpers/            selectors, app state (launchCleanApp), API helpers for setup and expected data
 test/matchers/           custom expect matchers (toListProducts: a list longer than a screen); a spec imports the file
 test/specs/<feature>/    *.e2e.ts specs
+docs/architecture.md     how the suite is built: app state, locators, CI, AI layer, security
 docs/test-cases.md       test design: case id, requirement, status, test title (every test calls testCase(id))
 docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug registry (TM-xxx)
 .github/workflows/       check.yml: npm run check; e2e.yml: the suite on 2 emulator shards + Allure report; secret-scan.yml: gitleaks
