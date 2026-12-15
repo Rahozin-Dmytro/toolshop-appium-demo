@@ -360,6 +360,15 @@ scales to 0 while the UiAutomator2 server runs and restores window and transitio
 for tests, so this is harmless; before exploring the app by hand, turn the animations back on:
 `adb shell settings delete global animator_duration_scale`.
 
+### Open: Sign In left by itself in CI (2026-12-15)
+
+Once in CI (E2E on `main`, shard 1/2, the first test after the emulator started): `loginViaUi` opened Sign In, the
+email field was found and cleared at 06:26:18 UTC, and at 06:26:19 typing into it failed with `stale element
+reference`; the screenshot shows the Products tab with the drawer closed. The same test passed in the 3 runs before,
+10 of 10 locally after a cold boot and 10 of 10 on a single-core emulator; logcat of those 20 tests shows exactly one app
+start per session and per `launchCleanApp`, no restart in between. The CI artifacts had no device log, so the cause is
+not known yet: since then a failed test gets the end of logcat in its Allure report (`recentDeviceLog`).
+
 ## 6. Bug registry
 
 Severity: **High** — security or data loss; **Medium** — wrong behaviour a user can hit; **Low** — wrong status or
