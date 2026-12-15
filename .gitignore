@@ -17,6 +17,7 @@ node_modules/
 # WebdriverIO / Appium (root-level only, so source folders named "logs" are not hidden)
 /allure-results/
 /allure-report/
+/allure-history/
 /logs/
 *.log
 

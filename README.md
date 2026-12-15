@@ -107,7 +107,7 @@ docs/                  test design (test-cases.md), exploratory notes and bug re
 
 ## Troubleshooting
 
-- `401 Unauthorized` for a user created minutes ago: the shared database was wiped (right after the hour starts).
+- `401 Unauthorized` for a user created minutes ago: the shared database was wiped (every hour at about :02 UTC).
   Run again after about :10.
 - `seedCart` fails or the cart badge never shows: the emulator image has no `su`. Use a Google APIs image, not Google
   Play.
@@ -133,7 +133,10 @@ on `main` after a merge, daily and on demand: two shards, each on its own runner
 `--shard`), then one Allure report from both: a single `index.html` (artifact `allure-report`, opens from disk), published
 to [GitHub Pages](https://rahozin-dmytro.github.io/toolshop-appium-demo/) from `main`. No retries: a test that fails once fails the
 run. The shards start only between :10 and :45 UTC, clear of the hourly reset of the shared database
-([`scripts/wait-outside-db-reset.sh`](scripts/wait-outside-db-reset.sh)).
+([`scripts/wait-outside-db-reset.sh`](scripts/wait-outside-db-reset.sh)). The public API also has short outages at
+other minutes: the report groups such failures under `Shared API down or reset`, and the run stays red. The report
+keeps the history of the earlier runs (trend, each test's past results), and every case and bug id in it links to
+[`docs/test-cases.md`](docs/test-cases.md) or the [bug registry](docs/exploratory.md#6-bug-registry).
 
 [`check.yml`](.github/workflows/check.yml) runs lint, type and format checks, and
 [`secret-scan.yml`](.github/workflows/secret-scan.yml) runs gitleaks over the whole git history, for every pull request

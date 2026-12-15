@@ -16,6 +16,8 @@ function withTrailingSlash(url: string): string {
 
 export const env = {
   headless: process.env.HEADLESS === 'true',
+  /** Folder of the docs on GitHub, for the case and bug links of the Allure report; optional. */
+  reportDocsUrl: process.env.REPORT_DOCS_URL || undefined,
   apiBaseUrl: withTrailingSlash(required('API_BASE_URL')),
   app: {
     url: required('APP_URL'),
