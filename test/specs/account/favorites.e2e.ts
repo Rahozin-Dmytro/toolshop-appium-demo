@@ -37,9 +37,10 @@ describe('Favorites', () => {
       await productDetailsPage.close();
     });
 
-    await favoritesPage.open();
-
-    await expect(favoritesPage.productTitle(product.name)).toHaveText(product.name);
+    await step('Favorites lists the product', async () => {
+      await favoritesPage.open();
+      await expect(favoritesPage.productTitle(product.name)).toHaveText(product.name);
+    });
   });
 
   it('should remove the favorite when the user swipes it left and taps Remove @regression', async () => {
@@ -47,9 +48,10 @@ describe('Favorites', () => {
     const favorite = await addFavorite(user, product);
     await launchCleanApp();
     await loginViaUi(user);
-    await favoritesPage.open();
-
-    await favoritesPage.removeFavorite(favorite);
+    await step('Swipe the favorite left and tap Remove', async () => {
+      await favoritesPage.open();
+      await favoritesPage.removeFavorite(favorite);
+    });
 
     await step('The list is empty, on the screen and in the API', async () => {
       await expect(favoritesPage.emptyListMessage).toHaveText('No Favorites Found');

@@ -18,9 +18,10 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 - **Skipped in the report means a known bug, on purpose.** A skipped test is `it.skip` (Mocha's counterpart of
   Playwright's `test.fixme`): it covers a verified app bug, keeps the correct expectation and turns green once the bug
   is fixed. The bug id is in its title.
-- An AI layer for Claude Code that is **enforced**, not just written down: path-scoped rules, workflow skills, a
-  read-only reviewer subagent, and hooks that block forbidden patterns, lint every edit and type-check before the agent
-  may finish.
+- **AI-assisted, human-owned.** Claude Code writes the code; I decide what is tested and what is correct, set the
+  rules it works under and approve every change ([how the work is split](#how-i-work-with-ai)). The rules are
+  **enforced**, not just written down: path-scoped rules, workflow skills, a read-only reviewer subagent, and hooks that
+  block forbidden patterns, lint every edit and type-check before the agent may finish.
 
 ## Start here (5 minutes)
 
@@ -35,6 +36,20 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 - [`docs/test-cases.md`](docs/test-cases.md) — test design: a requirement per case, traced to tests by id.
 - [`docs/exploratory.md`](docs/exploratory.md) — app and API facts, locator map, bug registry.
 - [`CLAUDE.md`](CLAUDE.md) and [`.claude/`](.claude) — the AI layer: rules, skills, reviewer subagent, hooks.
+
+## How I work with AI
+
+The suite is AI-assisted: Claude Code writes the code, and the decisions and the checks stay with me.
+
+| I do                                                                                                                     | Claude Code does                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Choose the app, the stack and the scope: a spike before the first line of code, a few representative tests per feature   | Explores the screens on the emulator (`uiautomator dump`, logcat) and the API, and proposes locators and cases                        |
+| Decide what is correct: the expected result of every case, and whether a finding is a bug (19 registered, TM-001–TM-019) | Writes page objects, helpers, specs and docs under the rules                                                                          |
+| Set the rules it must follow: [`CLAUDE.md`](CLAUDE.md), path-scoped rules, the reviewer subagent, the blocking hooks     | Proves every new test can fail (seen red on its own assertion on a temporary copy), runs it 3 times in a row and `npm run check`      |
+| Review every change and approve every commit, pull request and merge; nothing reaches `main` without green CI            | Investigates on request and measures: the launch race (16 of 30 sessions failing, 0 of 30 after the fix), the hourly reset of the API |
+
+Why it is safe to let an AI write the tests here: the rules are enforced by hooks, ESLint and CI, not left to the
+agent's memory ([3 layers](#how-the-rules-work-3-layers)), and an independent read-only reviewer checks every new test.
 
 ## Bugs found
 
@@ -146,13 +161,6 @@ into `main` and again on `main` after the merge.
 
 Last full local run: 2026-12-14, 33 passed and 9 skipped (known bugs) in 10 minutes, on the Android 14 arm64
 emulator described above.
-
-## How I built it
-
-I chose the app and the stack after a short spike, decided what to test and which result is correct, and reviewed every
-change before merging. Claude Code explored the screens on the emulator (`uiautomator dump`, logcat) and wrote the code
-under the rules in [`.claude/`](.claude); ESLint, type checks and hooks enforce those rules, and every change after the
-initial scaffold goes through a pull request with green CI.
 
 ## How the rules work (3 layers)
 
