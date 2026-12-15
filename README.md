@@ -11,7 +11,7 @@ Companion to [toolshop-playwright-demo](https://github.com/Rahozin-Dmytro/toolsh
 same product): the same test design, bug registry and AI layer, applied to a native app.
 
 **[Latest test report](https://rahozin-dmytro.github.io/toolshop-appium-demo/)** (Allure, `main` branch) ·
-[Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
+[Architecture](docs/architecture.md) · [Test design](docs/test-cases.md) · [bug registry](docs/exploratory.md#6-bug-registry)
 
 - 42 tests in 12 files: sign-in, sign-out, the catalog, search, filter and sort, product details, the cart, the
   checkout, invoices and favorites; 19 verified bugs (17 in the app, 2 in API v4), 9 of them kept as tests.
@@ -30,6 +30,8 @@ same product): the same test design, bug registry and AI layer, applied to a nat
   the whole API catalog, not against the endpoint the app calls (which ignores filters during a search, TM-003).
 - [`test/helpers/session.ts`](test/helpers/session.ts) — a clean app for every test, and the launch race it avoids
   ([investigation](docs/exploratory.md#launch-race-investigated-2026-12-14)).
+- [`docs/architecture.md`](docs/architecture.md) — how the suite gets its app state, locators, CI, the AI layer and
+  security.
 - [`docs/test-cases.md`](docs/test-cases.md) — test design: a requirement per case, traced to tests by id.
 - [`docs/exploratory.md`](docs/exploratory.md) — app and API facts, locator map, bug registry.
 - [`CLAUDE.md`](CLAUDE.md) and [`.claude/`](.claude) — the AI layer: rules, skills, reviewer subagent, hooks.
