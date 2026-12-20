@@ -369,6 +369,16 @@ reference`; the screenshot shows the Products tab with the drawer closed. The sa
 start per session and per `launchCleanApp`, no restart in between. The CI artifacts had no device log, so the cause is
 not known yet: since then a failed test gets the end of logcat in its Allure report (`recentDeviceLog`).
 
+### Open: app on screen, element tree without it (2026-12-20)
+
+Once in CI (nightly E2E on `main`, run 50615520586, shard 2/2, CART-03): after `seedCart` restarted the app,
+`drawer-button` was not found for 30 s. The app was fine: logcat shows `Displayed … +822ms`, no kill, no crash, the
+catalog request went out, and the screenshot after the failure shows the Products tab with the drawer button and the
+badge `1`. UiAutomator2 answered every one of 300+ lookups in 30–40 ms with `no such element`, so it read some tree,
+not the app's. Not reproduced locally: 40 of 40 `seedCart` restarts passed on the ARM64 AVD (longest wait for the
+drawer button 12.5 s). A failed test now gets the page source in its Allure report too, so the next occurrence shows
+which tree UiAutomator2 saw.
+
 ## 6. Bug registry
 
 Severity: **High** — security or data loss; **Medium** — wrong behaviour a user can hit; **Low** — wrong status or
