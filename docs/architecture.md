@@ -54,7 +54,8 @@ and favorited from its details, where the ids are unique. Every locator was read
   the shared database (`scripts/wait-outside-db-reset.sh`). No retries: a test that fails once fails the run.
 - **Report**: one Allure report from both shards, a single self-contained `index.html` (it opens from disk too),
   published to GitHub Pages from `main`. It keeps the history of the last 30 runs, links every case and bug id to these
-  docs, and groups failures of the shared API under `Shared API down or reset`.
+  docs, and groups failures of the shared API under `Shared API down or reset`. A failed test or hook (`beforeEach`
+  included) carries logcat, the page source and a screenshot (`test/helpers/failureEvidence.ts`).
 - Every third-party action is pinned to a commit SHA; jobs get read-only permissions, and only the Pages job may deploy.
 
 ## AI layer

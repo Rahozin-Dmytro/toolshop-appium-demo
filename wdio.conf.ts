@@ -1,7 +1,6 @@
 import { existsSync, rmSync } from 'node:fs';
-import allureReporter from '@wdio/allure-reporter';
 import { env } from './config/env';
-import { recentDeviceLog } from './test/helpers/deviceLog';
+import { attachFailureEvidence } from './test/helpers/failureEvidence';
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
@@ -60,22 +59,11 @@ export const config: WebdriverIO.Config = {
   },
 
   afterTest: async function (_test, _context, { passed }) {
-    if (passed) return;
-    // The device log first: it shows what a screenshot cannot (the app's requests, its process killed or restarted, a
-    // crash), and it is read through adb, so it is there even when the session died and the screenshot fails.
-    await allureReporter.addAttachment('logcat', await recentDeviceLog(), 'text/plain');
-    // The element tree UiAutomator2 sees: it can differ from the screen (a stale tree after a restart shows the app on
-    // the screenshot while every lookup answers "no such element"), docs/exploratory.md §5.
-    try {
-      await allureReporter.addAttachment('page source', await driver.getPageSource(), 'application/xml');
-    } catch (error) {
-      await allureReporter.addAttachment('page source error', String(error), 'text/plain');
-    }
-    // A dead session cannot take a screenshot; its error must not replace the test's own failure in the report.
-    try {
-      await browser.takeScreenshot();
-    } catch (error) {
-      await allureReporter.addAttachment('screenshot error', String(error), 'text/plain');
-    }
+    if (!passed) await attachFailureEvidence();
+  },
+
+  // A failed `beforeEach` (most specs launch the app there) ends here: `afterTest` does not run for it.
+  afterHook: async function (_test, _context, { passed }) {
+    if (!passed) await attachFailureEvidence();
   },
 };
