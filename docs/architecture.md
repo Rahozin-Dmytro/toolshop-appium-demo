@@ -54,7 +54,8 @@ and favorited from its details, where the ids are unique. Every locator was read
   the shared database (`scripts/wait-outside-db-reset.sh`). No retries: a test that fails once fails the run.
 - **Report**: one Allure report from both shards, a single self-contained `index.html` (it opens from disk too),
   published to GitHub Pages from `main`. It keeps the history of the last 30 runs, links every case and bug id to these
-  docs, and groups failures of the shared API under `Shared API down or reset`.
+  docs, and groups failures of the shared API under `Shared API down or reset`. A failed test or hook (`beforeEach`
+  included) carries logcat, the page source and a screenshot (`test/helpers/failureEvidence.ts`).
 - Every third-party action is pinned to a commit SHA; jobs get read-only permissions, and only the Pages job may deploy.
 
 ## AI layer
@@ -68,7 +69,8 @@ The rules for Claude Code work in 3 layers (see the [README](../README.md#how-th
   delays) and asks before config files change;
   after an edit, `lint-on-edit.mjs` runs Prettier and ESLint on the file; before Claude may finish,
   `typecheck-on-stop.mjs` runs `tsc` (blocks once).
-- ESLint catches the same patterns without Claude: `npm run check` runs locally and in CI.
+- ESLint catches these patterns without Claude too, and `eslint-disable` comments have no effect (`noInlineConfig`):
+  `npm run check` runs locally and in CI. Mocha's `forbidOnly` fails a run that still has an `.only`.
 
 ## Security
 

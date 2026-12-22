@@ -81,7 +81,7 @@ A sudden 401 for a user created minutes ago means the database was reset: report
 - PreToolUse hook blocks forbidden patterns (`.claude/hooks/forbidden-patterns.json`) and asks before editing
   lint/ts/WDIO/hook configs. Hooks see only Claude's file tools (Write/Edit); whoever writes the code, ESLint in
   `npm run check` still catches `browser.pause`, `browser.debug`, `.only`, `@ts-ignore`, `any` and fixed delays
-  through `setTimeout` in `test/`.
+  through `setTimeout` in `test/`; `eslint-disable` comments have no effect and are reported.
 - PostToolUse hook runs Prettier + ESLint on every edited `.ts`/`.js` file — fix every reported error before moving on.
   Markdown and JSON are not auto-formatted: `npm run check` includes `prettier --check .`.
 - Stop hook runs `tsc` and sends you back once on type errors; it lets the second attempt through, so `npm run check` must still be green.

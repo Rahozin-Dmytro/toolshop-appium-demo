@@ -154,7 +154,8 @@ on `main` after a merge, daily and on demand: two shards, each on its own runner
 to [GitHub Pages](https://rahozin-dmytro.github.io/toolshop-appium-demo/) from `main`. No retries: a test that fails once fails the
 run. The shards start only between :10 and :45 UTC, clear of the hourly reset of the shared database
 ([`scripts/wait-outside-db-reset.sh`](scripts/wait-outside-db-reset.sh)). The public API also has short outages at
-other minutes: the report groups such failures under `Shared API down or reset`, and the run stays red. The report
+other minutes: the report groups such failures under `Shared API down or reset`, and the run stays red. Only failures inside
+a test are grouped: when a `beforeEach` fails, Allure shows the test as unknown, with the evidence on the hook. The report
 keeps the history of the earlier runs (trend, each test's past results), and every case and bug id in it links to
 [`docs/test-cases.md`](docs/test-cases.md) or the [bug registry](docs/exploratory.md#6-bug-registry).
 

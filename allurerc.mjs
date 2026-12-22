@@ -18,7 +18,7 @@ export default defineConfig({
       matchers: {
         statuses: ['failed', 'broken'],
         // The API helpers' own errors only: a sign-in that fails in the app stays a test or product failure.
-        message: /shared database may be resetting|failed: HTTP (?:5\d\d|401)/,
+        message: /shared database may be resetting|failed: (?:no response|HTTP (?:5\d\d|401))/,
       },
     },
   ],

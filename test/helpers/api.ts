@@ -68,11 +68,23 @@ interface LoginResponse {
   access_token: string;
 }
 
+/**
+ * `fetch` that names the request when no answer came at all (connection refused or reset, DNS): its own error is only
+ * `fetch failed`. The Allure category `Shared API down or reset` (allurerc.mjs) matches this message.
+ */
+async function send(url: URL, init: RequestInit & { method: 'GET' | 'POST' }): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    throw new Error(`${init.method} ${url.href} failed: no response (${String(error)})`, { cause: error });
+  }
+}
+
 async function getJson<T>(path: string, token?: string): Promise<T> {
   const url = new URL(path, env.apiBaseUrl);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(url, { headers });
+  const response = await send(url, { method: 'GET', headers });
   if (!response.ok) throw new Error(`GET ${url.href} failed: HTTP ${response.status}`);
   return (await response.json()) as T;
 }
@@ -82,7 +94,7 @@ async function postJson<T>(path: string, body: unknown, expectedStatus: number, 
   const url = new URL(path, env.apiBaseUrl);
   const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+  const response = await send(url, { method: 'POST', headers, body: JSON.stringify(body) });
   if (response.status !== expectedStatus) {
     throw new Error(`POST ${url.href} failed: HTTP ${response.status} ${await response.text()}`);
   }
