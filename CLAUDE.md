@@ -6,7 +6,8 @@ Appium 3 (UiAutomator2) + WebdriverIO v9 + Mocha + TypeScript + Allure. App unde
 Testsmith) against the public API v4. Never use Playwright syntax in this repo.
 Explore screens before picking locators: `adb shell uiautomator dump` or Appium Inspector. Never guess locators.
 Detailed rules load automatically from `.claude/rules/` when you open matching files.
-Workflows: skill `new-test` (write a test), skill `fix-flaky-test` (stabilize a test).
+Workflows: skill `new-test` (write a test), skill `fix-flaky-test` (stabilize a test), skill `project-audit` (read-only
+check of the whole repository and GitHub).
 Review: subagent `test-reviewer` (after writing or changing a test, and on request).
 
 ## Commands

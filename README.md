@@ -3,8 +3,9 @@
 [![E2E](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml)
 [![Check](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml)
 
-A red E2E badge is usually the shared public API being reset or down, not the app: the
-[report](https://rahozin-dmytro.github.io/toolshop-appium-demo/) groups such failures under "Shared API down or reset".
+There are no retries, so one failed test turns the E2E badge red. Failures of the shared public API are grouped in the
+[report](https://rahozin-dmytro.github.io/toolshop-appium-demo/) under "Shared API down or reset"; the failures whose
+cause is not found yet are [described with their evidence](docs/exploratory.md#5-launch-and-timing).
 
 Mobile UI tests for the **Toolshop** Android app — the React Native demo app by
 [Testsmith](https://practicesoftwaretesting.com) — written with Appium 3 (UiAutomator2) + WebdriverIO 9 + Mocha +
@@ -44,12 +45,12 @@ same product): the same test design, bug registry and AI layer, applied to a nat
 
 The suite is AI-assisted: Claude Code writes the code, and the decisions and the checks stay with me.
 
-| I do                                                                                                                     | Claude Code does                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Choose the app, the stack and the scope: a spike before the first line of code, a few representative tests per feature   | Explores the screens on the emulator (`uiautomator dump`, logcat) and the API, and proposes locators and cases                        |
-| Decide what is correct: the expected result of every case, and whether a finding is a bug (19 registered, TM-001–TM-019) | Writes page objects, helpers, specs and docs under the rules                                                                          |
-| Set the rules it must follow: [`CLAUDE.md`](CLAUDE.md), path-scoped rules, the reviewer subagent, the blocking hooks     | Proves every new test can fail (seen red on its own assertion on a temporary copy), runs it 3 times in a row and `npm run check`      |
-| Review every change and approve every commit, pull request and merge; nothing reaches `main` without green CI            | Investigates on request and measures: the launch race (16 of 30 sessions failing, 0 of 30 after the fix), the hourly reset of the API |
+| I do                                                                                                                     | Claude Code does                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Choose the app, the stack and the scope: a spike before the first line of code, a few representative tests per feature   | Explores the screens on the emulator (`uiautomator dump`, logcat) and the API, and proposes locators and cases                                         |
+| Decide what is correct: the expected result of every case, and whether a finding is a bug (19 registered, TM-001–TM-019) | Writes page objects, helpers, specs and docs under the rules                                                                                           |
+| Set the rules it must follow: [`CLAUDE.md`](CLAUDE.md), path-scoped rules, the reviewer subagent, the blocking hooks     | Proves every new test can fail (seen red on its own assertion on a temporary copy), runs it 3 times in a row and `npm run check`                       |
+| Review every change and approve every commit, pull request and merge; nothing reaches `main` without green CI            | Investigates on request and measures: the launch race (its trigger in logcat in 16 of 30 sessions, 0 of 30 after the fix), the hourly reset of the API |
 
 Why it is safe to let an AI write the tests here: the rules are enforced by hooks, ESLint and CI, not left to the
 agent's memory ([3 layers](#how-the-rules-work-3-layers)), and an independent read-only reviewer checks every new test.

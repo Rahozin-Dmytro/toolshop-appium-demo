@@ -29,7 +29,8 @@ const RUNNING_IN_BACKGROUND = 3;
  * `clearApp` (`pm clear`) force-removes an activity whose window is still animating out, and ~1 s later Android kills
  * the package's processes that are not attached yet, so a process `activateApp` started just before dies with no window
  * (logcat "Destroy timeout of remove-task", "failed to attach"). Home + stop + window animations off (`wdio.conf.ts`):
- * 0 of 30 sessions hit that state, against 16 of 30 before (docs/exploratory.md §5).
+ * the force-removal showed in logcat in 0 of 30 sessions, against 16 of 30 before; it killed the app in about 1 launch
+ * of 40 (docs/exploratory.md §5).
  */
 async function stopApp(): Promise<void> {
   await driver.execute('mobile: pressKey', { keycode: KEYCODE_HOME });

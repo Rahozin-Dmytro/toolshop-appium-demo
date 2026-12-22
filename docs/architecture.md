@@ -24,8 +24,9 @@ security rules.
 The cart, the session token and the favorites state live on the device, and the app has no screen deep links. So:
 
 - **`launchCleanApp`** clears the app data before every test. It sends the app Home, stops it, clears it and starts it
-  again: clearing an app whose window still animates out made Android kill the freshly started app now and then (the
-  [launch race](exploratory.md#launch-race-investigated-2026-12-14), 16 of 30 sessions before the fix, 0 of 30 after).
+  again: clearing an app whose window still animates out made Android kill the freshly started app in about 1 launch of
+  40 (the [launch race](exploratory.md#launch-race-investigated-2026-12-14); its trigger showed in logcat in 16 of 30
+  sessions before the fix, in 0 of 30 after).
 - **Users** are created through the API for each test (`createUser`, `@example.com`); the shared database is wiped
   every hour, so nothing is seeded once and reused. A signed-in state is reached through the UI (`loginViaUi`): a
   token written into the app's storage made every request answer 401.
@@ -63,7 +64,7 @@ and favorited from its details, where the ids are unique. Every locator was read
 The rules for Claude Code work in 3 layers (see the [README](../README.md#how-the-rules-work-3-layers)):
 
 - **Context**: `CLAUDE.md` (imports `AGENTS.md`) in every session; `.claude/rules/*.md` load for matching files;
-  skills `new-test` and `fix-flaky-test`; the read-only reviewer subagent `test-reviewer`.
+  skills `new-test`, `fix-flaky-test` and `project-audit`; the read-only reviewer subagent `test-reviewer`.
 - **Enforcement**: hooks in `.claude/settings.json`. Before a write, `guard-patterns.mjs` blocks the patterns of
   `forbidden-patterns.json` (`browser.pause`, `.only`, `@ts-ignore`, `eslint-disable`, manual `expect(await …)`, fixed
   delays) and asks before config files change;
