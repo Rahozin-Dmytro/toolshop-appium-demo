@@ -64,7 +64,7 @@ and favorited from its details, where the ids are unique. Every locator was read
 The rules for Claude Code work in 3 layers (see the [README](../README.md#how-the-rules-work-3-layers)):
 
 - **Context**: `CLAUDE.md` (imports `AGENTS.md`) in every session; `.claude/rules/*.md` load for matching files;
-  skills `new-test` and `fix-flaky-test`; the read-only reviewer subagent `test-reviewer`.
+  skills `new-test`, `fix-flaky-test` and `project-audit`; the read-only reviewer subagent `test-reviewer`.
 - **Enforcement**: hooks in `.claude/settings.json`. Before a write, `guard-patterns.mjs` blocks the patterns of
   `forbidden-patterns.json` (`browser.pause`, `.only`, `@ts-ignore`, `eslint-disable`, manual `expect(await …)`, fixed
   delays) and asks before config files change;
