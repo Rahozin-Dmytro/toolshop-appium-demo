@@ -42,6 +42,8 @@ export default defineConfig([
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+    // `eslint-disable` comments do nothing and are reported themselves: a rule cannot be switched off in place.
+    linterOptions: { noInlineConfig: true },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
@@ -53,8 +55,13 @@ export default defineConfig([
         'error',
         { object: 'it', property: 'only', message: 'Never commit .only.' },
         { object: 'describe', property: 'only', message: 'Never commit .only.' },
+        // Mocha's aliases of `describe` and `it`.
+        { object: 'context', property: 'only', message: 'Never commit .only.' },
+        { object: 'specify', property: 'only', message: 'Never commit .only.' },
         { object: 'browser', property: 'pause', message: 'Wait for a condition instead of pausing.' },
         { object: 'driver', property: 'pause', message: 'Wait for a condition instead of pausing.' },
+        // `browser.debug()` is caught by `wdio/no-debug`, which does not know the `driver` alias.
+        { object: 'driver', property: 'debug', message: 'For local debugging only, never commit it.' },
       ],
     },
   },

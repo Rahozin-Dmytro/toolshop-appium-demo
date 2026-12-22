@@ -38,7 +38,8 @@ export const config: WebdriverIO.Config = {
   connectionRetryCount: 1,
 
   framework: 'mocha',
-  mochaOpts: { ui: 'bdd', timeout: 90_000 },
+  // forbidOnly: a forgotten `.only` fails the run instead of silently skipping the other tests of its file.
+  mochaOpts: { ui: 'bdd', timeout: 90_000, forbidOnly: true },
   reporters: [
     'spec',
     [

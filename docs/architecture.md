@@ -69,7 +69,8 @@ The rules for Claude Code work in 3 layers (see the [README](../README.md#how-th
   delays) and asks before config files change;
   after an edit, `lint-on-edit.mjs` runs Prettier and ESLint on the file; before Claude may finish,
   `typecheck-on-stop.mjs` runs `tsc` (blocks once).
-- ESLint catches the same patterns without Claude: `npm run check` runs locally and in CI.
+- ESLint catches these patterns without Claude too, and `eslint-disable` comments have no effect (`noInlineConfig`):
+  `npm run check` runs locally and in CI. Mocha's `forbidOnly` fails a run that still has an `.only`.
 
 ## Security
 

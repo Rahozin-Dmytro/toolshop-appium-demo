@@ -13,6 +13,7 @@ paths:
 - On failure `afterTest` and `afterHook` (a failed `beforeEach` reaches only the second) call `attachFailureEvidence`:
   the end of the device log (logcat), the page source (the tree UiAutomator2 sees, which can differ from the screen)
   and a screenshot; keep Allure `outputDir: 'allure-results'`.
+- `forbidOnly: true` stays: a forgotten `.only` must fail the run, not skip the other tests of its file.
 - One emulator = `maxInstances: 1`. A new device/OS version = new entry in `capabilities`, sharing the same `appium:*` options.
 - Session creation includes an emulator cold boot and the UiAutomator2 server install: only `appium:avd*`/install
   timeouts and `connectionRetryTimeout` cover that, never `waitforTimeout`.
