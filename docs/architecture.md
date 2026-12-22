@@ -24,8 +24,9 @@ security rules.
 The cart, the session token and the favorites state live on the device, and the app has no screen deep links. So:
 
 - **`launchCleanApp`** clears the app data before every test. It sends the app Home, stops it, clears it and starts it
-  again: clearing an app whose window still animates out made Android kill the freshly started app now and then (the
-  [launch race](exploratory.md#launch-race-investigated-2026-12-14), 16 of 30 sessions before the fix, 0 of 30 after).
+  again: clearing an app whose window still animates out made Android kill the freshly started app in about 1 launch of
+  40 (the [launch race](exploratory.md#launch-race-investigated-2026-12-14); its trigger showed in logcat in 16 of 30
+  sessions before the fix, in 0 of 30 after).
 - **Users** are created through the API for each test (`createUser`, `@example.com`); the shared database is wiped
   every hour, so nothing is seeded once and reused. A signed-in state is reached through the UI (`loginViaUi`): a
   token written into the app's storage made every request answer 401.
