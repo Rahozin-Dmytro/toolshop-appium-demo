@@ -1,5 +1,6 @@
 import { existsSync, rmSync } from 'node:fs';
 import { env } from './config/env';
+import { waitForBroadcastIdle } from './test/helpers/deviceReady';
 import { attachFailureEvidence } from './test/helpers/failureEvidence';
 
 export const config: WebdriverIO.Config = {
@@ -57,6 +58,13 @@ export const config: WebdriverIO.Config = {
     rmSync('allure-results', { recursive: true, force: true });
     if (!existsSync(env.app.path))
       throw new Error(`App not found at ${env.app.path}. Run: npm run app:fetch`);
+  },
+
+  // The session has installed the app: no test starts until Android has finished with that and with its own boot, or it
+  // restarts the app's screen under the test (docs/exploratory.md §5). WDIO only logs an error thrown here
+  // (`logs/wdio.log`) and runs the tests anyway.
+  before: async function () {
+    await waitForBroadcastIdle();
   },
 
   afterTest: async function (_test, _context, { passed }) {

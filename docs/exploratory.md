@@ -360,6 +360,28 @@ scales to 0 while the UiAutomator2 server runs and restores window and transitio
 for tests, so this is harmless; before exploring the app by hand, turn the animations back on:
 `adb shell settings delete global animator_duration_scale`.
 
+### Boot race: the app returns to its first screen during a test (investigated 2026-12-23)
+
+Symptom: once in CI (nightly E2E on `main`, run 51330523599, shard 2/2, CART-04, the second test after the emulator
+started) the cart opened and closed by itself: `Navigate up` was found, then `stale element reference`, and the
+screenshot shows the Products tab with the badge `2`.
+
+Mechanism, from logcat (UTC):
+
+1. The emulator starts from a snapshot saved right after `sys.boot_completed`, when Android is still delivering its boot
+   broadcasts: `Finished processing BOOT_COMPLETED` came at 12:22:37, 73 s after the emulator started.
+2. Appium installs the app at 12:22:02. Its `PACKAGE_ADDED` waits in the same busy queue while the tests start.
+3. At 12:22:33 `OverlayManagerService` handles it and calls `scheduleApplicationInfoChanged`: Android restarts the
+   activity in the same process (`finishDrawing of relaunch: … MainActivity`, a second `Running "main"`). The app does not
+   restore its navigation, so it is back on Products. The cart itself is kept.
+
+The fix waits for the state instead of the time: `adb shell am wait-for-broadcast-idle` returns when every pending
+broadcast is delivered. The `before` hook of `wdio.conf.ts` calls it once the session has installed the app
+(`waitForBroadcastIdle`), and `e2e.yml` calls it before it saves the snapshot.
+
+Reproduced on the ARM64 AVD: restart the Android system, install the app at `sys.boot_completed`, launch it at once. The
+activity restarted in 2 of 6 launches; with the wait between install and launch (3–8 s) in 0 of 8.
+
 ### Open: Sign In left by itself in CI (2026-12-15)
 
 Once in CI (E2E on `main`, shard 1/2, the first test after the emulator started): `loginViaUi` opened Sign In, the
@@ -367,7 +389,8 @@ email field was found and cleared at 06:26:18 UTC, and at 06:26:19 typing into i
 reference`; the screenshot shows the Products tab with the drawer closed. The same test passed in the 3 runs before,
 10 of 10 locally after a cold boot and 10 of 10 on a single-core emulator; logcat of those 20 tests shows exactly one app
 start per session and per `launchCleanApp`, no restart in between. The CI artifacts had no device log, so the cause is
-not known yet: since then a failed test gets the end of logcat in its Allure report (`recentDeviceLog`).
+not proven: since then a failed test gets the end of logcat in its Allure report (`recentDeviceLog`). Probably the boot
+race above: the same symptom, also right after the emulator started.
 
 ### Open: app on screen, element tree without it (2026-12-20)
 
