@@ -74,10 +74,12 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-${{ runner.os }}-api34-google_apis-x86_64-pixel_7-kyiv-v1
+          key: avd-${{ runner.os }}-api34-google_apis-x86_64-pixel_7-kyiv-v2
 
       # Google APIs image: `seedCart` writes the app storage through `su`, which a Google Play image does not have.
       # A time zone other than UTC, as on the local AVD: ACC-02 compares UTC with the device time.
+      # The snapshot is saved when the script ends. The action's own check (`sys.boot_completed`) comes while Android is
+      # still delivering its boot broadcasts, and every run would resume in the middle of that boot.
       - name: Create the AVD and its snapshot
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -90,7 +92,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -timezone Europe/Kyiv
           disable-animations: false
-          script: echo "AVD snapshot created for the cache"
+          script: timeout 300 adb shell am wait-for-broadcast-idle
 
       # Starts from the snapshot and does not save over it, so every run begins from the same state.
       # Appium finds the running emulator by its AVD name and reuses it.
