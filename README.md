@@ -1,9 +1,8 @@
 # Toolshop test automation — Appium mobile (Android)
 
-[![E2E](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/e2e.yml)
-[![Check](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/check.yml)
+[![CI](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/Rahozin-Dmytro/toolshop-appium-demo/actions/workflows/ci.yml)
 
-There are no retries, so one failed test turns the E2E badge red. Failures of the shared public API are grouped in the
+There are no retries, so one failed test turns the CI badge red. Failures of the shared public API are grouped in the
 [report](https://rahozin-dmytro.github.io/toolshop-appium-demo/) under "Shared API down or reset"; the failures whose
 cause is not found yet are [described with their evidence](docs/exploratory.md#5-launch-and-timing).
 
@@ -149,8 +148,11 @@ the UI on top of the API-created user. API v4 has no cart, so a cart is written 
 
 ## CI
 
-[`e2e.yml`](.github/workflows/e2e.yml) runs the whole suite on Android emulators for every pull request into `main`,
-on `main` after a merge, daily and on demand: two shards, each on its own runner with one Google APIs x86_64 emulator (WDIO
+[`ci.yml`](.github/workflows/ci.yml) is one chain for every pull request into `main`, on `main` after a merge, daily and
+on demand. First the quick jobs, side by side: lint, type and format checks (`npm run check`), and gitleaks over the whole
+git history. The emulators start only when both are green.
+
+Then the whole suite on Android emulators: two shards, each on its own runner with one Google APIs x86_64 emulator (WDIO
 `--shard`), then one Allure report from both: a single `index.html` (artifact `allure-report`, opens from disk), published
 to [GitHub Pages](https://rahozin-dmytro.github.io/toolshop-appium-demo/) from `main`. No retries: a test that fails once fails the
 run. The shards start only between :10 and :45 UTC, clear of the hourly reset of the shared database
@@ -159,10 +161,6 @@ other minutes: the report groups such failures under `Shared API down or reset`,
 a test are grouped: when a `beforeEach` fails, Allure shows the test as unknown, with the evidence on the hook. The report
 keeps the history of the earlier runs (trend, each test's past results), and every case and bug id in it links to
 [`docs/test-cases.md`](docs/test-cases.md) or the [bug registry](docs/exploratory.md#6-bug-registry).
-
-[`check.yml`](.github/workflows/check.yml) runs lint, type and format checks, and
-[`secret-scan.yml`](.github/workflows/secret-scan.yml) runs gitleaks over the whole git history, for every pull request
-into `main` and again on `main` after the merge.
 
 Last full local run: 2026-12-14, 33 passed and 9 skipped (known bugs) in 10 minutes, on the Android 14 arm64
 emulator described above.

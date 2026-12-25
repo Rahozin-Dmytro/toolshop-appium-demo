@@ -35,7 +35,7 @@ test/specs/<feature>/    *.e2e.ts specs
 docs/architecture.md     how the suite is built: app state, locators, CI, AI layer, security
 docs/test-cases.md       test design: case id, requirement, status, test title (every test calls testCase(id))
 docs/exploratory.md      sessions, app/API facts, locator map, launch race, bug registry (TM-xxx)
-.github/workflows/       check.yml: npm run check; e2e.yml: the suite on 2 emulator shards + Allure report; secret-scan.yml: gitleaks
+.github/workflows/       ci.yml, one chain: npm run check + gitleaks → the suite on 2 emulator shards → Allure report
 ```
 
 ## Golden rules (non-negotiable)
