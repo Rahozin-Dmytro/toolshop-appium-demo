@@ -392,15 +392,33 @@ start per session and per `launchCleanApp`, no restart in between. The CI artifa
 not proven: since then a failed test gets the end of logcat in its Allure report (`recentDeviceLog`). Probably the boot
 race above: the same symptom, also right after the emulator started.
 
-### Open: app on screen, element tree without it (2026-12-20)
+### Header under the status bar after a restart (2026-12-20, investigated 2026-12-25)
 
-Once in CI (nightly E2E on `main`, run 50615520586, shard 2/2, CART-03): after `seedCart` restarted the app,
-`drawer-button` was not found for 30 s. The app was fine: logcat shows `Displayed … +822ms`, no kill, no crash, the
-catalog request went out, and the screenshot after the failure shows the Products tab with the drawer button and the
-badge `1`. UiAutomator2 answered every one of 300+ lookups in 30–40 ms with `no such element`, so it read some tree,
-not the app's. Not reproduced locally: 40 of 40 `seedCart` restarts passed on the ARM64 AVD (longest wait for the
-drawer button 12.5 s). A failed test now gets the page source in its Allure report too, so the next occurrence shows
-which tree UiAutomator2 saw.
+Symptom: once in CI (nightly E2E on `main`, run 50615520586, shard 2/2, CART-03), after `seedCart` restarted the app,
+`drawer-button` was not found for 30 s, although the screenshot shows it. Logcat shows a normal start: `Displayed …
++822ms`, no kill, no crash, the catalog request went out.
+
+Why the button was not found: on the screenshot the app is drawn without the top inset, exactly 136 px higher than in
+another CI run. `drawer-button` is normally at y 152–267 (measured on the local AVD), so it was at y 16–131, completely
+under the status bar (y 0–136). Android marks an element that another window covers completely as not visible to the user
+(`adjustIsVisibleToUserIfNeeded` in `AccessibilityInteractionController`), and UiAutomator2 skips such elements: every
+lookup answered `no such element` (median 33 ms). The position is calculated: that run saved no page source.
+
+Checked on the ARM64 AVD with the same UiAutomator2 server (10.7.6) and a small probe app, by accessibility id: a button
+at y 16–131 was not found in 3 of 3 lookups, a button of the same size at y 22–137 (1 px out of the status bar) was found
+in 3 of 3. `adb shell
+uiautomator dump` lists the covered button too, so it cannot be used to check this.
+
+Open: why the inset was lost. It looks like a race at the start of the app. `react-native-safe-area-context` has a
+similar known problem (issue 738: the inset is 0 for one frame), but there it comes back at once and here it did not for
+30 s. The clock in the status bar was also moved to the left edge, so the emulator itself may be the cause. Not
+reproduced: 40 `seedCart` restarts, and 47 more restarts, 35 of them with processor load or a slowed thread (in 4 of the
+35 the header had not appeared yet when the check ended; 20 of the 47 checks ended at the first normal header, so a later
+shift would have been missed).
+
+The test stays as it is: a second restart would only hide the problem. How to recognise it next time: on the screenshot
+the header overlaps the clock; in the page source `drawer-button` should be missing and `product-list` should start
+136 px higher than usual (y 350 instead of 486). The page source part is an expectation, it was not checked.
 
 ## 6. Bug registry
 

@@ -10,7 +10,7 @@ export async function attachFailureEvidence(): Promise<void> {
   // The device log first: it shows what a screenshot cannot (the app's requests, its process killed or restarted, a
   // crash), and it is read through adb, so it is there even when the session died and the screenshot fails.
   await allureReporter.addAttachment('logcat', await recentDeviceLog(), 'text/plain');
-  // The element tree UiAutomator2 sees: it can differ from the screen (a stale tree after a restart shows the app on
+  // The element tree UiAutomator2 sees: it can differ from the screen (an element completely under the status bar is on
   // the screenshot while every lookup answers "no such element"), docs/exploratory.md §5.
   try {
     await allureReporter.addAttachment('page source', await driver.getPageSource(), 'application/xml');
