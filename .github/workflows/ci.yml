@@ -1,8 +1,10 @@
-name: E2E
+name: CI
 
-# The whole suite on Android emulators: in every pull request into main, on main after a merge, daily and on demand.
-# Two shards, each on its own runner with one emulator (WDIO `--shard` splits the spec files); then one Allure report
-# from both, published to GitHub Pages for main. The app talks to the shared public API v4, so no secrets are needed.
+# One chain in every pull request into main, on main after a merge, daily and on demand:
+# lint, types, format + secret scan -> the suite on two emulators -> the Allure report -> GitHub Pages (main only).
+# The emulators start only when both quick jobs are green. The job names are the required checks of the main branch:
+# rename one here and in the branch protection together.
+# The app talks to the shared public API v4, so no job needs secrets.
 on:
   push:
     branches: [main]
@@ -21,8 +23,46 @@ permissions:
   contents: read
 
 jobs:
+  # The same `npm run check` that must be green locally; it needs no emulator and no env values.
+  check:
+    name: Lint, typecheck, format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: npm run check
+        run: npm run check
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the whole history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Scans every commit, not only the last one: a secret removed later is still in the history.
+      # Image pinned by digest like the actions: a third-party image runs with the repository mounted.
+      - name: Gitleaks
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --verbose
+
+  # Two shards, each on its own runner with one emulator (WDIO `--shard` splits the spec files).
   e2e:
     name: E2E shard ${{ matrix.shard }}/2
+    needs: [check, secret-scan]
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -125,10 +165,11 @@ jobs:
           path: logs
           retention-days: 14
 
+  # One report from both shards, also when tests failed; not when a quick job failed and the emulators never started.
   report:
     name: Allure report
     needs: e2e
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.e2e.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -377,7 +377,7 @@ Mechanism, from logcat (UTC):
 
 The fix waits for the state instead of the time: `adb shell am wait-for-broadcast-idle` returns when every pending
 broadcast is delivered. The `before` hook of `wdio.conf.ts` calls it once the session has installed the app
-(`waitForBroadcastIdle`), and `e2e.yml` calls it before it saves the snapshot.
+(`waitForBroadcastIdle`), and `ci.yml` calls it before it saves the snapshot.
 
 Reproduced on the ARM64 AVD: restart the Android system, install the app at `sys.boot_completed`, launch it at once. The
 activity restarted in 2 of 6 launches; with the wait between install and launch (3–8 s) in 0 of 8.

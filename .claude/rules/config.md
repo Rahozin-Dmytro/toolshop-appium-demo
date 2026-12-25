@@ -8,7 +8,7 @@ paths:
 
 - One `wdio.conf.ts`; environment differences only via env variables in `config/env.ts`, never by editing values.
 - `waitforTimeout` stays 10s; do not raise global timeouts to fix one slow test — wait for the specific condition.
-- No `specFileRetries`, locally or in CI (`.github/workflows/e2e.yml`): a spec that fails once is a bug to find, and a
+- No `specFileRetries`, locally or in CI (`.github/workflows/ci.yml`): a spec that fails once is a bug to find, and a
   retry would hide it.
 - On failure `afterTest` and `afterHook` (a failed `beforeEach` reaches only the second) call `attachFailureEvidence`:
   the end of the device log (logcat), the page source (the tree UiAutomator2 sees, which can differ from the screen)

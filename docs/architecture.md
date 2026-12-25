@@ -47,16 +47,19 @@ and favorited from its details, where the ids are unique. Every locator was read
 
 ## CI
 
-- **`check.yml`**: `npm run check` (ESLint, `tsc`, Prettier) for every pull request and on `main`.
-- **`secret-scan.yml`**: gitleaks over the whole git history, the image pinned by digest.
-- **`e2e.yml`**: the suite on Android emulators for every pull request, on `main` after a merge, daily and on demand.
-  Two shards (WDIO `--shard`), each on its own runner with one Google APIs x86_64 emulator started from a cached
-  snapshot, in the time zone Europe/Kyiv. The shards start only between :10 and :45 UTC, clear of the hourly wipe of
-  the shared database (`scripts/wait-outside-db-reset.sh`). No retries: a test that fails once fails the run.
-- **Report**: one Allure report from both shards, a single self-contained `index.html` (it opens from disk too),
-  published to GitHub Pages from `main`. It keeps the history of the last 30 runs, links every case and bug id to these
-  docs, and groups failures of the shared API under `Shared API down or reset`. A failed test or hook (`beforeEach`
-  included) carries logcat, the page source and a screenshot (`test/helpers/failureEvidence.ts`).
+One workflow, `ci.yml`, for every pull request, on `main` after a merge, daily and on demand. Its jobs are a chain: the
+cheap checks stop the expensive ones.
+
+- **Check**: `npm run check` (ESLint, `tsc`, Prettier).
+- **Secret scan**: gitleaks over the whole git history, the image pinned by digest.
+- **E2E**: the suite on Android emulators, only when both jobs above are green. Two shards (WDIO `--shard`), each on its
+  own runner with one Google APIs x86_64 emulator started from a cached snapshot, in the time zone Europe/Kyiv. The
+  shards start only between :10 and :45 UTC, clear of the hourly wipe of the shared database
+  (`scripts/wait-outside-db-reset.sh`). No retries: a test that fails once fails the run.
+- **Report**: one Allure report from both shards, also when tests failed: a single self-contained `index.html` (it opens
+  from disk too), published to GitHub Pages from `main`. It keeps the history of the last 30 runs, links every case and
+  bug id to these docs, and groups failures of the shared API under `Shared API down or reset`. A failed test or hook
+  (`beforeEach` included) carries logcat, the page source and a screenshot (`test/helpers/failureEvidence.ts`).
 - Every third-party action is pinned to a commit SHA; jobs get read-only permissions, and only the Pages job may deploy.
 
 ## AI layer
